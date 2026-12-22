@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#120810">
+<meta name="theme-color" content="#0d0a16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="POKLON">
 <title>POKLON</title>
@@ -15,13 +15,15 @@
   The HM-10 must be set to 9600 baud (its default) and wired like the HC-05 (TXD -> D0, RXD <- D1 via divider).
 -->
 <style>
-  :root { --bg: #120810; --fg: #e6c8d2; --btn: #3c2c38; --line: #463642; --red: #eb1e46; --cell: #2c2029; }
+  :root { --bg: #0d0a16; --bg2: #22102b; --fg: #cdbfd8; --btn: #241a30; --line: #3a2c4a; --red: #ff2e57; --cell: #2a2036; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: #fff; overscroll-behavior: none;
+  html, body { margin: 0; height: 100%; background: linear-gradient(var(--bg), var(--bg2)) fixed; color: #fff; overscroll-behavior: none;
     font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
   body { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
   button { font: inherit; color: #fff; background: var(--btn); border: 1px solid var(--line);
-    border-radius: 10px; cursor: pointer; padding: 0 8px; }
+    border-radius: 14px; cursor: pointer; padding: 0 8px; }
+  button:active { filter: brightness(1.25); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   button:disabled { opacity: .4; cursor: default; }
   [hidden] { display: none !important; }
 
@@ -35,32 +37,36 @@
   .row > * { flex: 1; }
 
   /* home */
-  #home { justify-content: space-between; }
-  #soundBtn { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; width: 56px; height: 56px;
-    border-radius: 50%; font-size: 24px; padding: 0; border: 0; }
-  #status { margin-top: 56px; text-align: center; font-size: 18px; color: var(--fg); min-height: 24px; }
-  #allDevices { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--fg);
-    font-size: 13px; text-decoration: underline; opacity: .8; }
-  .bright { margin: 28px 28px 0; text-align: center; color: var(--fg); font-size: 16px; }
-  .bright input { width: 100%; margin-top: 14px; accent-color: var(--red); height: 28px; }
-  .heartWrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 0; }
-  #heartBtn { width: min(240px, 62vw); height: min(240px, 62vw); border-radius: 50%; border: 0;
-    font-size: 30px; font-weight: bold; background: #3c3c50; }
-  #heartBtn.heart { background: var(--red); font-size: 90px; line-height: 1; }
-  #heartBtn.stop { background: #280a14; border: 6px solid var(--red); }
-  #heartBtn.beat { animation: beat .833s infinite; }
-  @keyframes beat { 0% { transform: scale(1) } 20% { transform: scale(1.10) } 40% { transform: scale(1) }
-    60% { transform: scale(1.06) } 80%, 100% { transform: scale(1) } }
-  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; padding: 0 16px; margin-bottom: 56px; }
-  .menu button { height: 56px; border-radius: 28px; border: 0; font-size: 16px; }
-  .menu .big { font-size: 20px; }
-
+  #home { padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .names { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: .06em; line-height: 1.2; }
+  #status { font-size: 15px; color: var(--fg); min-height: 20px; }
+  #status::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    margin-right: 8px; background: var(--dot, #7a6a8a); }
+  #soundBtn { width: 52px; height: 52px; border-radius: 50%; font-size: 20px; padding: 0; flex: none; }
+  /* the heart: the picture and its label are one big button */
+  #heartBtn { flex: 1; min-height: 290px; margin: 12px 0 12px; padding: 0; background: none; border: 0; border-radius: 24px;
+    display: flex; flex-direction: column; align-items: center; }
+  #heartCv { flex: 1; min-height: 0; height: 0; width: 100%; display: block; }
+  #heartLabel { width: 200px; height: 54px; line-height: 52px; border-radius: 27px; font-size: 19px; font-weight: 500;
+    background: var(--btn); border: 1px solid var(--line); }
+  #heartLabel.strong { background: var(--red); border-color: var(--red); }
+  #allDevices { align-self: center; background: none; border: 0; color: var(--fg); font-size: 14px;
+    text-decoration: underline; min-height: 44px; }
+  .bright { margin-top: 12px; padding: 12px 18px 6px; color: var(--fg); font-size: 15px;
+    background: var(--btn); border: 1px solid var(--line); border-radius: 20px; }
+  .bright input { width: 100%; margin: 6px 0 0; accent-color: var(--red); height: 34px; }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .menu button { height: 72px; border-radius: 20px; font-size: 18px; font-weight: 500; display: flex;
+    align-items: center; gap: 14px; padding: 0 12px 0 18px; }
+  .menu svg { width: 28px; height: 28px; flex: none; }
   /* paint */
   #grid { width: 100%; aspect-ratio: 1; margin-top: 8px; touch-action: none; display: block; }
   .row.tools button, .row.acts button, #mixBtn { height: 48px; }
   .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
   .swatches button { height: 44px; padding: 0; }
-  .sel { outline: 4px solid #968291; outline-offset: -4px; }
+  .sel { box-shadow: inset 0 0 0 4px #9c8bb0; }
   .tools .on { background: var(--red); }
   #mixBtn { width: 100%; margin-top: 8px; }
 
@@ -74,7 +80,7 @@
   #garden { font-size: 15px; text-align: center; color: var(--fg); padding-top: 20px; white-space: pre-line; }
 
   /* piano: always landscape; turned by 90 degrees while the phone is upright */
-  #piano { display: none; position: fixed; top: 0; left: 0; background: var(--bg); flex-direction: column;
+  #piano { display: none; position: fixed; top: 0; left: 0; background: linear-gradient(var(--bg), var(--bg2)); flex-direction: column;
     padding: 6px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
   #piano.on { display: flex; }
   #piano .top { height: 44px; margin-top: 0; }
@@ -85,7 +91,7 @@
   /* dialogs and messages */
   .dlg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center;
     justify-content: center; z-index: 10; padding: 24px; }
-  .card { background: #2a1f27; border-radius: 14px; padding: 20px 24px 12px; width: 100%; max-width: 380px; }
+  .card { background: var(--btn); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px 12px; width: 100%; max-width: 380px; }
   .card h3 { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
   .card p { margin: 0 0 8px; color: var(--fg); }
   .card label { display: block; margin: 14px 0 2px; color: var(--fg); }
@@ -93,28 +99,28 @@
   .card .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .card .btns button { background: none; border: 0; color: #ff8fa8; font-size: 15px; height: 40px; font-weight: 500; }
   #preview { height: 56px; border-radius: 10px; }
-  #toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); background: #3c2c38;
+  #toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); background: #3a2c4a;
     color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 20; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
 
 <div id="home" class="screen on">
-  <button id="soundBtn"></button>
-  <div>
-    <div id="status"></div>
-    <button id="allDevices" hidden>Ne vidiš uređaj? Prikaži sve</button>
-    <div class="bright">
-      <div id="brightLabel"></div>
-      <input id="bright" type="range" min="10" max="100" aria-label="Osvetljenje">
-    </div>
+  <div class="head">
+    <div class="names"><h1>POKLON</h1><div id="status"></div></div>
+    <button id="soundBtn"></button>
   </div>
-  <div class="heartWrap"><button id="heartBtn"></button></div>
+  <button id="heartBtn"><canvas id="heartCv" aria-hidden="true"></canvas><span id="heartLabel"></span></button>
+  <button id="allDevices" hidden>Ne vidiš uređaj? Prikaži sve</button>
+  <div class="bright">
+    <div id="brightLabel"></div>
+    <input id="bright" type="range" min="10" max="100" aria-label="Osvetljenje">
+  </div>
   <div class="menu">
-    <button id="pianoBtn">🎹 Klavir</button>
-    <button id="customBtn">✨ Posebno</button>
-    <button id="paintBtn" class="big">Crtaj</button>
-    <button id="focusBtn" class="big">Fokus</button>
+    <button id="pianoBtn">Klavir</button>
+    <button id="customBtn">Posebno</button>
+    <button id="paintBtn">Crtaj</button>
+    <button id="focusBtn">Fokus</button>
   </div>
 </div>
 
@@ -143,6 +149,7 @@
   <div class="top">
     <button class="back">‹ Nazad</button>
     <div class="ttl">🎹 Klavir &nbsp; · &nbsp; prevuci prstom za klizanje</div>
+    <button id="songBtn"></button>
     <div class="st"></div>
   </div>
   <canvas id="keys"></canvas>
@@ -184,10 +191,10 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function drawPixels(cv, pixels) {        // same look as PaintGrid.drawPixels in the app
-  const ctx = fit(cv), w = cv.clientWidth, cell = w / 16, gap = cell * 0.06, r = cell * 0.18;
+  const ctx = fit(cv), w = cv.clientWidth, cell = w / 16, gap = cell * 0.06, r = cell * 0.26;
   for (let i = 0; i < 256; i++) {
     const x = (i % 16) * cell, y = Math.floor(i / 16) * cell;
-    ctx.fillStyle = pixels[i] === 0 ? '#2c2029' : hex(pixels[i]);
+    ctx.fillStyle = pixels[i] === 0 ? '#2a2036' : hex(pixels[i]);
     roundRect(ctx, x + gap, y + gap, cell - 2 * gap, cell - 2 * gap, r);
     ctx.fill();
   }
@@ -315,17 +322,67 @@ function setStatus(s) {
 }
 
 function render() {
-  const b = $('heartBtn');
-  if (state === DISCONNECTED) { setStatus('Nije povezano'); b.textContent = 'Poveži'; b.className = ''; }
-  else if (state === CONNECTING) { setStatus('Povezivanje…'); b.textContent = '…'; b.className = ''; }
-  else {
-    setStatus('Povezano');
-    if (heartOn) { b.textContent = 'Zaustavi'; b.className = 'stop beat'; }
-    else { b.textContent = '♥'; b.className = 'heart'; }
-  }
+  const on = state === CONNECTED, searching = state === CONNECTING;
+  setStatus(on ? 'Povezano' : searching ? 'Povezivanje…' : 'Nije povezano');
+  $('status').style.setProperty('--dot', on ? '#5fe08a' : searching ? '#ffb13d' : '#7a6a8a');
+  const l = $('heartLabel');
+  l.textContent = on ? (heartOn ? 'Zaustavi' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
+  l.classList.toggle('strong', state === DISCONNECTED || (on && !heartOn));     // the thing to press next
+  drawHeart();
   $('allDevices').hidden = state !== DISCONNECTED || !navigator.bluetooth || TEST;
 }
 
+// The heart on the home screen: a small LED matrix, like the real one. Same as HeartView.java.
+const HEART = ['..###...###..', '.#####.#####.', '#############', '#############', '#############', '.###########.',
+               '..#########..', '...#######...', '....#####....', '.....###.....', '......#......'];
+const BEAT_MS = 833, HN = 13, still = matchMedia('(prefers-reduced-motion: reduce)');
+let heartFrame = 0;
+function drawHeart() {
+  cancelAnimationFrame(heartFrame);
+  if (!$('home').classList.contains('on')) return;
+  const cv = $('heartCv'), ctx = fit(cv), W = cv.clientWidth, H = cv.clientHeight, side = Math.min(W, H);
+  const t = now(), beating = state === CONNECTED && heartOn, lit = state === CONNECTED;
+  const u = t % BEAT_MS / BEAT_MS, bump = (c, w) => Math.exp(-(((u - c) / w) ** 2));
+  const p = beating && !still.matches ? Math.min(1, bump(0.12, 0.09) + 0.65 * bump(0.40, 0.10)) : 0;
+  if (lit && side > 0) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, side / 2);
+    g.addColorStop(0, `rgba(255,46,87,${beating ? 0.36 + 0.44 * p : 0.45})`);
+    g.addColorStop(1, 'rgba(255,46,87,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const cell = side * 0.88 / HN, left = W / 2 - cell * HN / 2, top = H / 2 - cell * HN / 2;
+  for (let y = 0; y < HN; y++) for (let x = 0; x < HN; x++) {
+    let h = cell * 0.41;
+    if (!(y >= 1 && y <= HEART.length && HEART[y - 1][x] === '#')) ctx.fillStyle = '#2a2036';
+    else if (lit) {
+      const l = beating ? 0.70 + 0.30 * p : 0.92, k = y / HN;      // pink at the top, deep red at the bottom
+      ctx.fillStyle = `rgb(${255 * l | 0},${(112 - 90 * k) * l | 0},${(146 - 84 * k) * l | 0})`;
+      h *= 1 + 0.14 * p;
+    } else {                                                       // a wave of light while searching
+      const w = state !== CONNECTING ? 0 : still.matches ? 0.5 : 0.5 + 0.5 * Math.sin(t / 1000 * 5 - y * 0.6);
+      ctx.fillStyle = `rgb(${86 + 130 * w | 0},${70 + 20 * w | 0},${108 + 20 * w | 0})`;
+    }
+    roundRect(ctx, left + (x + 0.5) * cell - h, top + (y + 0.5) * cell - h, 2 * h, 2 * h, h * 0.55);
+    ctx.fill();
+  }
+  if (!still.matches && (beating || state === CONNECTING)) heartFrame = requestAnimationFrame(drawHeart);
+}
+
+// Menu icons, drawn as LEDs. Same as Look.java.
+const ICONS = {
+  pianoBtn: ['#ffb13d', '..######', '..#....#', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'],
+  customBtn: ['#b58cff', '.#......', '###...#.', '.#...###', '...#..#.', '..###...', '.#####..', '..###...', '...#....'],
+  paintBtn: ['#45d6e8', '.....##.', '....####', '...####.', '..####..', '.####...', '####....', '###.....', '#.......'],
+  focusBtn: ['#5fe08a', '...##...', '..####..', '..####..', '...##...', '##.##.##', '.######.', '...##...', '...##...']
+};
+for (const [id, [color, ...art]] of Object.entries(ICONS)) {
+  let r = '';
+  art.forEach((line, y) => [...line].forEach((c, x) => {
+    if (c === '#') r += `<rect x="${x + .09}" y="${y + .09}" width=".82" height=".82" rx=".25"/>`;
+  }));
+  $(id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 8 8" fill="${color}" aria-hidden="true">${r}</svg>`);
+}
 function onButton() {
   if (state === DISCONNECTED) startConnect();
   else if (state === CONNECTED) {
@@ -353,7 +410,7 @@ const MIN_BRIGHTNESS = 10, MAX_BRIGHTNESS = 100;
 const brightness = () => store.get('brightness', MAX_BRIGHTNESS);
 let brightnessQueued = false;
 function showBrightness() {
-  $('brightLabel').textContent = '☀ Osvetljenje ' + brightness() + '%';
+  $('brightLabel').textContent = 'Osvetljenje ' + brightness() + '%';
   $('bright').value = brightness();
 }
 function brightnessPacket() {               // filler, 'B', the level twice as a check, '\n'
@@ -366,6 +423,7 @@ function show(id) {
   for (const s of ['home', 'paint', 'focus', 'piano']) $(s).classList.toggle('on', s === id);
   if (id === 'piano') piano.layout();
   if (id === 'paint') paint.draw();
+  if (id === 'home') drawHeart();
 }
 
 // ============================================================ painting
@@ -830,7 +888,7 @@ const focus = {
   refresh() {
     $('choices').style.visibility = this.state === IDLE ? 'visible' : 'hidden';
     [...$('choices').children].forEach((b, i) => b.classList.toggle('on', i === this.kind));
-    $('fMain').style.background = this.running() ? '#3c2c38' : '#1e823c';
+    $('fMain').style.background = this.running() ? '#241a30' : '#1f9d5a';
     const t = $('fTitle'), h = $('fHint'), m = $('fMain');
     if (this.state === IDLE) {
       t.textContent = 'Uzgoji ' + PLANT_NAMES_ACC[this.kind];
@@ -869,7 +927,23 @@ const FIRST_OCTAVE = 3, WHITES = 4 * 7 + 1, LOWEST = 12 * (FIRST_OCTAVE + 1);
 const whiteNote = k => Math.floor(k / 7) * 12 + WHITE[k % 7];
 const blackNote = k => (k >= WHITES - 1 || BLACK[k % 7] < 0) ? -1 : Math.floor(k / 7) * 12 + BLACK[k % 7];
 
+// The song the piano plays by itself; same list as Song.java in the app. To change it, edit these.
+// "A4" = one step, "A4:3" = three steps, "-" = rest, "#" = black key. C3 to C7, one note at a time.
+const SONG_NAME = 'Für Elise', STEP_MS = 170;       // Beethoven, 1810; a step is a sixteenth note
+const THEME = 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4 E3 A3 C4 E4 A4 B4 E3 G#3 E4 G#4 B4 C5 E3 A3 E4 '
+            + 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4 E3 A3 C4 E4 A4 B4 E3 G#3 E4 C5 B4 ';
+const MIDDLE = 'A4 E3 A3 B4 C5 D5 E5 G3 C4 G4 F5 E5 D5 G3 B3 F4 E5 D5 C5 E3 A3 E4 D5 C5 '
+             + 'B4 E3 E4 E4 E5 E4 E5 E5 E6 D#5 ';
+const SONG = (THEME + 'A4 E3 A3 - ' + THEME + MIDDLE + THEME + MIDDLE + THEME + 'A4 E3 A3:4').split(/\s+/).map(p => {
+  const [n, steps] = p.split(':');
+  if (n === '-') return [-1, +(steps || 1)];
+  const s = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : 0) + 12 * (+n[n.length - 1] - 3);
+  if (!(s >= 0 && s <= 48)) throw new Error('note outside the piano: ' + n);
+  return [s, +(steps || 1)];
+});
+
 const piano = {
+  songAt: -1, songNext: 0, songTimer: null, gapTimer: null,
   held: -1, pointer: null, fingers: new Map(), repeatTimer: null, turned: false,
 
   init() {
@@ -878,6 +952,7 @@ const piano = {
       cv.setPointerCapture(e.pointerId);
       this.fingers.set(e.pointerId, this.local(e));
       this.pointer = e.pointerId;                   // the newest finger plays
+      this.stopSong();                              // you take over from the song
       this.play(this.keyAt(this.fingers.get(e.pointerId)));
     });
     cv.addEventListener('pointermove', e => {
@@ -925,10 +1000,13 @@ const piano = {
   },
   play(semitone) {
     if (semitone === this.held) return;
-    if (semitone < 0) { this.release(); return; }   // finger slid off the keys
+    if (semitone < 0) { this.silence(); return; }   // finger slid off the keys
+    vibrate(10);
+    this.sound(semitone);
+  },
+  sound(semitone) {
     this.held = semitone;
     this.draw();
-    vibrate(10);
     this.sendNote(LOWEST + semitone);
     clearTimeout(this.repeatTimer);
     this.repeatTimer = setTimeout(() => this.repeat(), 700);
@@ -938,9 +1016,40 @@ const piano = {
     this.sendNote(LOWEST + this.held);
     this.repeatTimer = setTimeout(() => this.repeat(), 700);
   },
-  release() {           // stops the sound, for example when the page is hidden
-    if (this.held < 0) return;
-    this.held = -1;
+  release() {           // stops the song and the sound, for example when the page is hidden
+    this.stopSong();
+    this.silence();
+  },
+  toggleSong() {
+    if (this.songAt >= 0) { this.release(); return; }
+    this.silence();
+    this.songAt = 0;
+    this.songNext = now();
+    $('songBtn').textContent = '■ Zaustavi';
+    keepAwake(true);
+    this.songStep();
+  },
+  stopSong() {
+    if (this.songAt < 0) return;
+    this.songAt = -1;
+    clearTimeout(this.songTimer);
+    clearTimeout(this.gapTimer);
+    $('songBtn').textContent = '▶ ' + SONG_NAME;
+    keepAwake(false);
+  },
+  songStep() {          // plays one note and plans the next; absolute times, so the rhythm doesn't drift
+    if (this.songAt < 0) return;
+    if (this.songAt >= SONG.length) { this.release(); return; }
+    const [note, steps] = SONG[this.songAt++];
+    this.songNext += steps * STEP_MS;
+    if (note < 0) this.silence(); else this.sound(note);
+    // the same key twice in a row needs a short gap, or it would sound like one long note
+    if (note >= 0 && this.songAt < SONG.length && SONG[this.songAt][0] === note)
+      this.gapTimer = setTimeout(() => this.silence(), this.songNext - 45 - now());
+    this.songTimer = setTimeout(() => this.songStep(), Math.max(0, this.songNext - now()));
+  },
+  silence() {
+    if (this.held < 0) return;    this.held = -1;
     clearTimeout(this.repeatTimer);
     this.sendNote(0);
     this.draw();
@@ -959,7 +1068,7 @@ const piano = {
     ctx.textAlign = 'center';
     for (let k = 0; k < WHITES; k++) {
       const down = this.held === whiteNote(k), doKey = k % 7 === 0;
-      ctx.fillStyle = down ? '#eb1e46' : doKey ? '#ffe4ec' : '#f5eef2';
+      ctx.fillStyle = down ? '#ff2e57' : doKey ? '#ffe4ec' : '#f5eef2';
       roundRect(ctx, k * w + gap / 2, 0, w - gap, H, round); ctx.fill();
       // names at the bottom; every Do also shows its octave, so you can find your way
       ctx.fillStyle = down ? '#fff' : doKey ? '#c81e46' : '#6e5a68';
@@ -971,7 +1080,7 @@ const piano = {
       const note = blackNote(k);
       if (note < 0) continue;
       const cx = (k + 1) * w;
-      ctx.fillStyle = this.held === note ? '#eb1e46' : '#1e161c';
+      ctx.fillStyle = this.held === note ? '#ff2e57' : '#1a1224';
       roundRect(ctx, cx - w * 0.3, 0, w * 0.6, H * 0.6, round); ctx.fill();
     }
   }
@@ -1039,6 +1148,8 @@ for (const e of document.querySelectorAll('.st')) e.onclick = onStatusTap;
 document.querySelector('#paint .back').onclick = () => show('home');      // the painting stays on the matrix
 document.querySelector('#focus .back').onclick = () => focus.back();
 document.querySelector('#piano .back').onclick = () => piano.back();
+$('songBtn').textContent = '▶ ' + SONG_NAME;
+$('songBtn').onclick = () => piano.toggleSong();
 $('bright').oninput = () => {
   store.set('brightness', +$('bright').value);
   showBrightness();
@@ -1046,6 +1157,7 @@ $('bright').oninput = () => {
 };
 $('bright').onchange = () => sendBrightness();                          // the final value always arrives
 window.addEventListener('resize', () => { if ($('paint').classList.contains('on')) paint.draw(); });
+window.addEventListener('resize', drawHeart);
 window.addEventListener('popstate', () => { });
 
 document.addEventListener('visibilitychange', () => {
