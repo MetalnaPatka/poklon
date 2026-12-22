@@ -928,13 +928,16 @@ const whiteNote = k => Math.floor(k / 7) * 12 + WHITE[k % 7];
 const blackNote = k => (k >= WHITES - 1 || BLACK[k % 7] < 0) ? -1 : Math.floor(k / 7) * 12 + BLACK[k % 7];
 
 // The song the piano plays by itself; same list as Song.java in the app. To change it, edit these.
-// "A4" = one step, "A4:3" = three steps, "-" = rest, "#" = black key. C3 to C7, one note at a time.
-const SONG_NAME = 'Für Elise', STEP_MS = 170;       // Beethoven, 1810; a step is a sixteenth note
-const THEME = 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4 E3 A3 C4 E4 A4 B4 E3 G#3 E4 G#4 B4 C5 E3 A3 E4 '
-            + 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4 E3 A3 C4 E4 A4 B4 E3 G#3 E4 C5 B4 ';
-const MIDDLE = 'A4 E3 A3 B4 C5 D5 E5 G3 C4 G4 F5 E5 D5 G3 B3 F4 E5 D5 C5 E3 A3 E4 D5 C5 '
-             + 'B4 E3 E4 E4 E5 E4 E5 E5 E6 D#5 ';
-const SONG = (THEME + 'A4 E3 A3 - ' + THEME + MIDDLE + THEME + MIDDLE + THEME + 'A4 E3 A3:4').split(/\s+/).map(p => {
+// "A4" = one step, "A4:3" = three steps (also 1.5), "-" = rest, "#" = black key. C3 to C7, one note at a time.
+const SONG_NAME = 'Für Elise', STEP_MS = 240;       // Beethoven, 1810; a step is a sixteenth note
+// The melody keeps its written lengths; the left hand only fills the gaps (one note at a time).
+const THEME = 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4:2 A3 C4 E4 A4 B4:2 G#3 E4 G#4 B4 C5:2 A3 E4 '
+            + 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4:2 A3 C4 E4 A4 B4:2 G#3 E4 C5 B4 ';
+const MIDDLE = 'A4:2 A3 B4 C5 D5 E5:3 G4 F5 E5 D5:3 F4 E5 D5 C5:3 E4 D5 C5 '
+             + 'B4:2 E4 E4 E5 E4 E5 E5 E6 D#5 E5 D#5 E5 D#5 E5 D#5:1.2 ';
+const LAST = 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4:2 A3 C4 E4 A4 B4:2 G#3 E4 G#4 B4 C5:2 A3 E4 '       // the theme once more, slowing down at the end
+           + 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4:2 A3 C4 E4 A4 B4:2 G#3 E4:1.2 C5:1.4 B4:1.8 A4:6';
+const SONG = (THEME + 'A4:2 A3 - ' + THEME + MIDDLE + THEME + MIDDLE + LAST).split(/\s+/).map(p => {
   const [n, steps] = p.split(':');
   if (n === '-') return [-1, +(steps || 1)];
   const s = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : 0) + 12 * (+n[n.length - 1] - 3);
