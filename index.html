@@ -114,7 +114,7 @@
     <button id="soundBtn"></button>
   </div>
   <button id="heartBtn"><canvas id="heartCv" aria-hidden="true"></canvas><span id="heartLabel"></span></button>
-  <div id="choice"><button id="heartChoice" style="--c:var(--red)">Srce</button><button id="catChoice" style="--c:#ffb13d">Mačka</button></div>
+  <div id="choice"><button id="heartChoice" style="--c:var(--red)">Srce</button><button id="catChoice" style="--c:#ffb13d">Djidji</button></div>
   <button id="allDevices" hidden>Ne vidiš uređaj? Prikaži sve</button>
   <div class="bright">
     <div id="brightLabel"></div>
@@ -448,7 +448,7 @@ function render() {
   setStatus(on ? 'Povezano' : searching ? 'Povezivanje…' : 'Nije povezano');
   $('status').style.setProperty('--dot', on ? '#5fe08a' : searching ? '#ffb13d' : '#7a6a8a');
   const l = $('heartLabel');
-  l.textContent = on ? (heartOn ? 'Zaustavi' : catChosen() ? 'Pokreni mačku' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
+  l.textContent = on ? (heartOn ? 'Zaustavi' : catChosen() ? 'Pokreni Djidji' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
   l.classList.toggle('strong', state === DISCONNECTED || (on && !heartOn));     // the thing to press next
   drawHeart();
   $('allDevices').hidden = state !== DISCONNECTED || !navigator.bluetooth || TEST;
