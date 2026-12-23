@@ -298,7 +298,7 @@ async function connectTo() {
         await chr.startNotifications();
         if (!chr.poklon) chr.addEventListener('characteristicvaluechanged', e => {
           const v = e.target.value;
-          for (let i = 0; i < v.byteLength; i++) { replies.push(v.getUint8(i)); custom.onReply(v.getUint8(i)); }
+          for (let i = 0; i < v.byteLength; i++) { replies.push(v.getUint8(i)); onReply(v.getUint8(i)); }
           replies.splice(0, replies.length - 500);
         });
         chr.poklon = true;                 // the browser may hand back the same object after a reconnect
@@ -318,6 +318,17 @@ async function connectTo() {
   send([...brightnessPacket(), soundOn() ? 83 : 115, 67]);
   if (painting) startPainting(1000);                 // after the "connected" blink
   else if (focus.running()) setTimeout(() => focus.sync(), 1000);
+}
+
+// One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat.
+function onReply(b) {
+  if ((b === 104 || b === 100) && !painting && !focus.running()) {
+    if ((b === 100) !== catChosen()) { store.set('cat', b === 100); showChoice(); }
+    if (!heartOn) catStart = now();
+    heartOn = true;
+    render();
+  }
+  custom.onReply(b);
 }
 
 function onLost() {
