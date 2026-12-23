@@ -235,6 +235,7 @@ function vibrate(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } cat
 const SERVICE = 0xFFE0, CHAR = 0xFFE1, FILLER = 12;
 const DISCONNECTED = 0, CONNECTING = 1, CONNECTED = 2;
 let state = DISCONNECTED, device = null, chr = null, writes = Promise.resolve();
+const replies = [];                        // the Arduino's last answers, for testing
 
 function send(bytes) {
   if (state !== CONNECTED || !chr) return;
@@ -243,13 +244,14 @@ function send(bytes) {
     // BLE carries 20 bytes at a time; the HM-10 then needs about 1 ms per byte at 9600 baud.
     for (let i = 0; i < data.length; i += 20) {
       if (chr !== c) return;
+      const start = now();
       const part = data.slice(i, i + 20);
       try {
         if (c.fake) c.fake(part);
         else if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(part);
         else await c.writeValue(part);
       } catch (e) { console.warn('write failed', e); return; }
-      await sleep(part.length * 1000 / 960 + 2);
+      await sleep(Math.max(0, part.length * 1000 / 960 + 2 - (now() - start)));
     }
   });
 }
@@ -281,19 +283,28 @@ async function connectTo() {
       await sleep(300);
       chr = { fake: part => window.sent.push(...part) };
     } else {
-      const server = await device.gatt.connect();
+      let server;
+      for (let tries = 1; ; tries++) {      // the first try often fails on Android
+        try { server = await device.gatt.connect(); break; }
+        catch (e) { if (tries === 3) throw e; await sleep(400); }
+      }
       const service = await server.getPrimaryService(SERVICE);
       chr = await service.getCharacteristic(CHAR);
       try {      // answers from the Arduino ('+', '-', 'R'), for the Custom button
         await chr.startNotifications();
-        chr.addEventListener('characteristicvaluechanged', e => {
-          for (const b of new Uint8Array(e.target.value.buffer)) custom.onReply(b);
+        if (!chr.poklon) chr.addEventListener('characteristicvaluechanged', e => {
+          const v = e.target.value;
+          for (let i = 0; i < v.byteLength; i++) { replies.push(v.getUint8(i)); custom.onReply(v.getUint8(i)); }
+          replies.splice(0, replies.length - 500);
         });
+        chr.poklon = true;                 // the browser may hand back the same object after a reconnect
       } catch (e) { }
     }
   } catch (e) {
     console.warn(e);
     chr = null; state = DISCONNECTED; render();
+    // Let go of it: an HM-10 that is still held can't be found or connected to again.
+    if (device.gatt && device.gatt.connected) { device.gatt.disconnect(); device = null; }   // wrong device: choose again
     setStatus('Povezivanje nije uspelo. Da li je Arduino uključen?');
     return;
   }
@@ -306,6 +317,7 @@ async function connectTo() {
 }
 
 function onLost() {
+  if (state !== CONNECTED) return;         // connectTo() reports its own failures
   chr = null;
   state = DISCONNECTED;
   heartOn = false;
@@ -489,13 +501,21 @@ function startPainting(delay) {   // switches the matrix to the painting; the pi
   link.resendAll(now());
   schedulePump(delay);
 }
-function stopPainting() { painting = false; pumping = false; clearTimeout(pumpTimer); }
-function schedulePump(delay) { clearTimeout(pumpTimer); pumping = true; pumpTimer = setTimeout(pumpPainting, delay); }
+let pumpTurn = 0;
+function stopPainting() { painting = false; pumping = false; pumpTurn++; clearTimeout(pumpTimer); }
+function schedulePump(delay) { pumpTurn++; clearTimeout(pumpTimer); pumping = true; pumpTimer = setTimeout(pumpPainting, delay); }
 function pumpPainting() {
   pumping = false;
   if (!painting || state !== CONNECTED) return;
   const p = link.next(now());
-  if (p) schedulePump(p.length * 1000 / 960 + 25), send(p);   // never faster than 9600 baud
+  if (p) {
+    // Wait until it is really sent (some HM-10s take 60 ms per 20 bytes): nothing piles up,
+    // so a button press never has to wait for the rest of the picture.
+    const turn = ++pumpTurn;
+    pumping = true;
+    send(p);
+    writes.then(() => { if (painting && turn === pumpTurn) schedulePump(25); });
+  }
   else if (link.pending()) schedulePump(100);
 }
 function onPaintChanged() {
