@@ -52,6 +52,9 @@
   #heartLabel { width: 200px; height: 54px; line-height: 52px; border-radius: 27px; font-size: 19px; font-weight: 500;
     background: var(--btn); border: 1px solid var(--line); }
   #heartLabel.strong { background: var(--red); border-color: var(--red); }
+  #choice { display: flex; gap: 12px; margin: 4px 0; }
+  #choice button { flex: 1; height: 48px; border-radius: 24px; font-size: 16px; font-weight: 500; color: var(--fg); }
+  #choice .on { color: #fff; box-shadow: inset 0 0 0 2px var(--c); border-color: transparent; }
   #allDevices { align-self: center; background: none; border: 0; color: var(--fg); font-size: 14px;
     text-decoration: underline; min-height: 44px; }
   .bright { margin-top: 12px; padding: 12px 18px 6px; color: var(--fg); font-size: 15px;
@@ -111,6 +114,7 @@
     <button id="soundBtn"></button>
   </div>
   <button id="heartBtn"><canvas id="heartCv" aria-hidden="true"></canvas><span id="heartLabel"></span></button>
+  <div id="choice"><button id="heartChoice" style="--c:var(--red)">Srce</button><button id="catChoice" style="--c:#ffb13d">Mačka</button></div>
   <button id="allDevices" hidden>Ne vidiš uređaj? Prikaži sve</button>
   <div class="bright">
     <div id="brightLabel"></div>
@@ -325,9 +329,115 @@ function onLost() {
   setStatus('Veza je prekinuta – dodirni za ponovno povezivanje');
 }
 
-// ================================================================= home
-let heartOn = false;
+// ============================================================== the cat
+// The yellow cat, 16x16. The same art and timing are in Cat.h (Arduino) and CatArt.java (app): change all three.
+// y yellow, d deep yellow, o orange stripe, p pink ear, w white, k dark, n nose, b blush, m mouth, h heart
+const CAT_COLORS = { y: 0xFFD23C, d: 0xFFB41E, o: 0xFF7D0A, p: 0xFF7896, w: 0xFFF5DC, k: 0, n: 0xFF5078, b: 0xFF8C78, m: 0xDC1E3C, h: 0xFF1E50 };
+const CAT_HEAD = [
+  '.d............d.',
+  '.dd..........dd.',
+  '.dpd........dpd.',
+  '.dppyoyooyoyppd.',
+  '.dyyyoyooyoyyyd.',
+  'dyyyyyyooyyyyyyd',
+  'dyyyyyyyyyyyyyyd',
+  'ooyyyyyyyyyyyyoo',
+  'dyyyyyyyyyyyyyyd',
+  'oobbyywnnwyybboo',
+  'dybbywkwwkwybbyd',
+  '.dyyywwkkwwyyyd.'];
+const CAT_BODY = [
+  '....dyywwyyd....',
+  '...dyywwwwyyd...',
+  '...dyywwwwyyd...',
+  '...wwwdyydwww...'];
+const CAT_TAIL = [        // from column 12, row 11
+  ['...o', '...d', '...d', '.dd.', '....'],
+  ['....', '...o', '...d', '.dd.', '....'],
+  ['....', '....', '...o', '.dd.', '....'],
+  ['....', '....', '....', '.d..', '..do']];
+const CAT_INTRO = 3800, CAT_LOOP = 16000;
+const EYES_OPEN = 0, EYES_SHUT = 1, EYES_HAPPY = 2, EYES_LEFT = 3, EYES_RIGHT = 4, EYES_WINK = 5;
 
+function catPose(t) {
+  const p = { dy: 0, head: 0, eyes: EYES_OPEN, open: false, ear: 0, tail: 1, paw: 0, heart: -1 };
+  const within = (v, a, b) => v >= a && v < b;
+  if (t < CAT_INTRO) {
+    if (t < 400) p.dy = 16 - Math.trunc(t * 4 / 400);
+    else if (t < 1000) { p.dy = 12; if (t >= 600) p.ear = Math.trunc(t / 100) % 2; }
+    else if (t < 1200) p.dy = 12 - Math.trunc((t - 1000) * 4 / 200);
+    else if (t < 2450) { p.dy = 8; p.eyes = t < 1700 ? EYES_LEFT : t < 2200 ? EYES_RIGHT : EYES_SHUT; }
+    else if (t < 2650) p.dy = 8 - Math.trunc((t - 2450) * 8 / 200);
+    else if (t < 2770) p.dy = -1;
+    p.open = within(t, 2950, 3500);
+    return p;
+  }
+  const u = (t - CAT_INTRO) % CAT_LOOP;
+  p.tail = [0, 1, 2, 3, 2, 1][Math.trunc(u / 200) % 6];
+  p.head = u % 1600 < 800 ? 0 : 1;
+  if (within(u, 1500, 1640) || within(u, 1800, 1940) || within(u, 5000, 5140) || within(u, 9600, 9740)) p.eyes = EYES_SHUT;
+  else if (within(u, 2600, 3400)) p.eyes = EYES_LEFT;
+  else if (within(u, 3400, 4200)) p.eyes = EYES_RIGHT;
+  if (within(u, 5400, 6000)) p.ear = Math.trunc(u / 100) % 2;
+  if (within(u, 6000, 6600)) p.ear = Math.trunc(u / 100) % 2 * 2;
+  if (within(u, 7000, 9400)) { p.paw = 1 + Math.trunc(u / 200) % 2; p.open = within(u, 7400, 7950); }
+  if (within(u, 10000, 13600)) { p.eyes = EYES_HAPPY; p.head = Math.trunc(u / 300) % 2; p.heart = (u - 10000) % 1200; }
+  if (within(u, 14400, 15000)) p.eyes = EYES_WINK;
+  return p;
+}
+
+// Fills 256 letters, '.' = off.
+function catFrame(p) {
+  const out = new Array(256).fill('.');
+  const dot = (x, y, c) => { y += p.dy; if (c !== '.' && x >= 0 && x < 16 && y >= 0 && y < 16) out[y * 16 + x] = c; };
+  const art = (rows, x, y) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) dot(x + i, y + j, r[i]); });
+  art(CAT_TAIL[p.tail], 12, 11);
+  art(CAT_BODY, 0, 12);
+  if (p.heart >= 0) {         // rises from behind the head, waits, flies off
+    const a = p.heart, y = a < 300 ? 3 - Math.trunc(a / 100) : a < 900 ? 0 : -Math.trunc((a - 800) / 100);
+    art(['h.h', 'hhh', '.h.'], 6, y);
+  }
+  const h = p.head;
+  art(CAT_HEAD, 0, h);
+  if (p.ear === 1) { dot(1, h, 'x'); dot(1, h + 1, 'x'); dot(0, h + 1, 'd'); }        // folded sideways
+  if (p.ear === 2) { dot(14, h, 'x'); dot(14, h + 1, 'x'); dot(15, h + 1, 'd'); }
+  for (let side = 0; side < 2; side++) {
+    let x = side ? 11 : 3, e = p.eyes;
+    if (e === EYES_WINK) e = side ? EYES_HAPPY : EYES_OPEN;
+    if (e === EYES_LEFT) x--;
+    if (e === EYES_RIGHT) x++;
+    const l = side ? 11 : 2;
+    if (e === EYES_SHUT) { dot(l, h + 7, 'k'); dot(l + 1, h + 8, 'k'); dot(l + 2, h + 7, 'k'); }
+    else if (e === EYES_HAPPY) { dot(l, h + 8, 'k'); dot(l + 1, h + 7, 'k'); dot(l + 2, h + 8, 'k'); }
+    else { for (let j = 6; j < 9; j++) { dot(x, h + j, 'k'); dot(x + 1, h + j, 'k'); } dot(x, h + 6, 'w'); }
+  }
+  if (p.open) { for (const x of [6, 9]) dot(x, h + 10, 'w'); for (const x of [7, 8]) { dot(x, h + 10, 'm'); dot(x, h + 11, 'm'); } }
+  if (p.paw) { const x = p.paw - 1; art(['.ww.', 'wppw', 'wwww', '.yy.', '.yy.'], x, 9); }
+  for (let i = 0; i < 256; i++) if (out[i] === 'x') out[i] = '.';
+  return out;
+}
+
+
+// ================================================================= home
+let heartOn = false;                       // the heart, or the cat when that is chosen
+let catStart = 0;                          // when the cat on this page started moving
+const catChosen = () => store.get('cat', false);
+const startCommand = () => catChosen() ? '2' : '1';
+function showChoice() {
+  for (const id of ['heartChoice', 'catChoice']) {
+    const on = (id === 'catChoice') === catChosen();
+    $(id).classList.toggle('on', on);
+    $(id).setAttribute('aria-pressed', on);
+  }
+}
+function choose(cat) {
+  if (cat === catChosen()) return;
+  store.set('cat', cat);
+  catStart = now();
+  showChoice();
+  render();
+  if (state === CONNECTED && heartOn) sendChar(startCommand());      // switches over at once
+}
 function setStatus(s) {
   $('status').textContent = s;
   for (const e of document.querySelectorAll('.st')) e.textContent = s;
@@ -338,7 +448,7 @@ function render() {
   setStatus(on ? 'Povezano' : searching ? 'Povezivanje…' : 'Nije povezano');
   $('status').style.setProperty('--dot', on ? '#5fe08a' : searching ? '#ffb13d' : '#7a6a8a');
   const l = $('heartLabel');
-  l.textContent = on ? (heartOn ? 'Zaustavi' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
+  l.textContent = on ? (heartOn ? 'Zaustavi' : catChosen() ? 'Pokreni mačku' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
   l.classList.toggle('strong', state === DISCONNECTED || (on && !heartOn));     // the thing to press next
   drawHeart();
   $('allDevices').hidden = state !== DISCONNECTED || !navigator.bluetooth || TEST;
@@ -354,6 +464,7 @@ function drawHeart() {
   if (!$('home').classList.contains('on')) return;
   const cv = $('heartCv'), ctx = fit(cv), W = cv.clientWidth, H = cv.clientHeight, side = Math.min(W, H);
   const t = now(), beating = state === CONNECTED && heartOn, lit = state === CONNECTED;
+  if (catChosen()) { drawCat(ctx, W, H, side, t, beating, lit); return; }
   const u = t % BEAT_MS / BEAT_MS, bump = (c, w) => Math.exp(-(((u - c) / w) ** 2));
   const p = beating && !still.matches ? Math.min(1, bump(0.12, 0.09) + 0.65 * bump(0.40, 0.10)) : 0;
   if (lit && side > 0) {
@@ -381,6 +492,30 @@ function drawHeart() {
   if (!still.matches && (beating || state === CONNECTING)) heartFrame = requestAnimationFrame(drawHeart);
 }
 
+function drawCat(ctx, W, H, side, t, moving, lit) {
+  if (lit && side > 0) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, side * 0.55);
+    g.addColorStop(0, 'rgba(255,180,30,.35)');
+    g.addColorStop(1, 'rgba(255,180,30,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const cell = side * 0.92 / 16, h = cell * 0.42, left = W / 2 - cell * 8, top = H / 2 - cell * 8;
+  catFrame(catPose(moving && !still.matches ? Math.floor(t - catStart) : CAT_INTRO)).forEach((a, i) => {
+    const c = CAT_COLORS[a] || 0, y = i >> 4;
+    if (!c) ctx.fillStyle = '#2a2036';
+    else if (lit) ctx.fillStyle = hex(c);
+    else {                                                         // greyed out, with a wave of light while searching
+      const w = state !== CONNECTING ? 0 : still.matches ? 0.5 : 0.5 + 0.5 * Math.sin(t / 1000 * 5 - y * 0.5);
+      const k = ((c >> 8 & 255) + 90) / 345;
+      ctx.fillStyle = `rgb(${(96 + 130 * w) * k | 0},${(80 + 90 * w) * k | 0},${(118 - 50 * w) * k | 0})`;
+    }
+    roundRect(ctx, left + (i % 16 + 0.5) * cell - h, top + (y + 0.5) * cell - h, 2 * h, 2 * h, h * 0.55);
+    ctx.fill();
+  });
+  if (!still.matches && (moving || state === CONNECTING)) heartFrame = requestAnimationFrame(drawHeart);
+}
+
 // Menu icons, drawn as LEDs. Same as Look.java.
 const ICONS = {
   pianoBtn: ['#ffb13d', '..######', '..#....#', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'],
@@ -400,7 +535,8 @@ function onButton() {
   else if (state === CONNECTED) {
     heartOn = !heartOn;
     stopPainting();
-    sendChar(heartOn ? '1' : '0');
+    if (heartOn) catStart = now();
+    sendChar(heartOn ? startCommand() : '0');
     render();
   }
 }
@@ -1160,6 +1296,9 @@ const custom = {
 
 // ============================================================== start up
 $('heartBtn').onclick = onButton;
+$('heartChoice').onclick = () => choose(false);
+$('catChoice').onclick = () => choose(true);
+showChoice();
 $('status').onclick = onStatusTap;
 $('allDevices').onclick = () => startConnect(true);
 $('soundBtn').onclick = toggleSound;
