@@ -236,9 +236,13 @@ function vibrate(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } cat
 // ============================================================ Bluetooth
 // HM-10: service FFE0, characteristic FFE1. Whatever is written there comes out of the
 // HM-10's TXD pin at 9600 baud, exactly like the HC-05 does for the app.
-const SERVICE = 0xFFE0, CHAR = 0xFFE1, FILLER = 12;
+// Written out in full: Bluefy (iPhone) does not reliably accept the short form 0xFFE0.
+const SERVICE = '0000ffe0-0000-1000-8000-00805f9b34fb', CHAR = '0000ffe1-0000-1000-8000-00805f9b34fb', FILLER = 12;
 const DISCONNECTED = 0, CONNECTING = 1, CONNECTED = 2;
 let state = DISCONNECTED, device = null, chr = null, writes = Promise.resolve();
+// On an iPhone the page runs in Bluefy, which differs from Chrome (see startConnect and writePart).
+const IOS = /iPhone|iPad|iPod|Bluefy/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let skipReplies = false;                   // set when turning on the answers got stuck
 const replies = [];                        // the Arduino's last answers, for testing
 
 function send(bytes) {
@@ -252,14 +256,41 @@ function send(bytes) {
       const part = data.slice(i, i + 20);
       try {
         if (c.fake) c.fake(part);
-        else if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(part);
-        else await c.writeValue(part);
-      } catch (e) { console.warn('write failed', e); return; }
+        else await writePart(c, part);
+      } catch (e) {
+        console.warn('write failed', e);
+        if (chr === c && state === CONNECTED) setStatus('Slanje nije uspelo: ' + errorText(e));
+        return;
+      }
       await sleep(Math.max(0, part.length * 1000 / 960 + 2 - (now() - start)));
     }
   });
 }
 const sendChar = ch => send([ch.charCodeAt(0)]);
+
+// Older Bluefy versions lack some of these calls or don't fill in the properties: try what
+// fits best first, then the others, and stay with the one that worked.
+async function writePart(c, part) {
+  const p = c.properties || {}, all = ['writeValueWithoutResponse', 'writeValueWithResponse', 'writeValue'];
+  const order = p.writeWithoutResponse ? all : p.write ? [all[1], all[2]] : [all[2], all[1], all[0]];
+  const ways = c.way ? [c.way] : order.filter(w => typeof c[w] === 'function');
+  let error = new Error('slanje nije podržano');
+  for (const way of ways) {
+    try { await within(5000, c[way](part)); c.way = way; return; }
+    catch (e) { error = e; if (e && e.stuck) break; }     // still busy: a second call can't work
+  }
+  throw error;
+}
+
+// Bluefy can reject with a bare number instead of an Error.
+const errorText = e => String((e && (e.message || e.name)) || e || '?').slice(0, 90);
+
+// Bluefy may never answer at all, so nothing is waited for without a limit.
+function within(ms, promise) {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error('nema odgovora'), { stuck: true })), ms); })])
+    .finally(() => clearTimeout(timer));
+}
 
 async function startConnect(showAll) {
   if (TEST) { device = device || { fake: true }; connectTo(); return; }
@@ -269,12 +300,26 @@ async function startConnect(showAll) {
   }
   if (!device || showAll) {
     try {
-      device = await navigator.bluetooth.requestDevice(showAll
-        ? { acceptAllDevices: true, optionalServices: [SERVICE] }
-        : { filters: [{ services: [SERVICE] }, { namePrefix: 'HM' }, { namePrefix: 'BT' }, { namePrefix: 'MLT' },
-                      { namePrefix: 'JDY' }, { namePrefix: 'AT-09' }, { namePrefix: 'CC41' }],
-            optionalServices: [SERVICE] });
-    } catch (e) { return; }                 // the list was closed
+      const everything = { acceptAllDevices: true, optionalServices: [SERVICE] };
+      const onlyOurs = { filters: [{ services: [SERVICE] }, { namePrefix: 'HM' }, { namePrefix: 'BT' }, { namePrefix: 'MLT' },
+                                   { namePrefix: 'JDY' }, { namePrefix: 'AT-09' }, { namePrefix: 'CC41' }],
+                         optionalServices: [SERVICE] };
+      if (IOS) {                           // a name filter can leave Bluefy's list empty, so show everything
+        setStatus('Na listi izaberi HMSoft');
+        try { device = await navigator.bluetooth.requestDevice(everything); }
+        catch (e) {
+          if (e && e.name === 'NotFoundError') throw e;
+          device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+        }
+      } else device = await navigator.bluetooth.requestDevice(showAll ? everything : onlyOurs);
+    } catch (e) {
+      console.warn(e);
+      // NotFoundError: the list was closed, or there was nothing in it to choose
+      setStatus(e && e.name === 'NotFoundError'
+        ? 'Uređaj nije izabran. Ako ga nema na listi, isključi Bluetooth na telefonu koji je već bio povezan.'
+        : 'Traženje uređaja nije uspelo: ' + errorText(e) + (IOS ? '. Proveri da li Bluefy sme da koristi Bluetooth.' : '. Probaj „Prikaži sve“.'));
+      return;
+    }
     device.addEventListener('gattserverdisconnected', onLost);
   }
   connectTo();
@@ -282,6 +327,7 @@ async function startConnect(showAll) {
 
 async function connectTo() {
   state = CONNECTING; heartOn = false; render();
+  let step = 'veza';                         // named in the message if it fails
   try {
     if (device.fake) {
       await sleep(300);
@@ -289,27 +335,45 @@ async function connectTo() {
     } else {
       let server;
       for (let tries = 1; ; tries++) {      // the first try often fails on Android
-        try { server = await device.gatt.connect(); break; }
-        catch (e) { if (tries === 3) throw e; await sleep(400); }
+        try { server = await within(12000, device.gatt.connect()); break; }
+        catch (e) {
+          try { device.gatt.disconnect(); } catch (e2) { }    // stop an attempt that is still hanging
+          if (tries === 3) throw e;
+          await sleep(700);
+        }
       }
-      const service = await server.getPrimaryService(SERVICE);
-      chr = await service.getCharacteristic(CHAR);
-      try {      // answers from the Arduino ('+', '-', 'R'), for the Custom button
-        await chr.startNotifications();
+      await sleep(300);                      // an iPhone may need a moment before it can list services
+      step = 'servis FFE0';
+      const service = await within(10000, server.getPrimaryService(SERVICE));
+      step = 'kanal FFE1';
+      chr = await within(10000, service.getCharacteristic(CHAR));
+      if (!skipReplies) try {      // answers from the Arduino ('+', '-', 'R'), for the Custom button
         if (!chr.poklon) chr.addEventListener('characteristicvaluechanged', e => {
           const v = e.target.value;
           for (let i = 0; i < v.byteLength; i++) { replies.push(v.getUint8(i)); onReply(v.getUint8(i)); }
           replies.splice(0, replies.length - 500);
         });
         chr.poklon = true;                 // the browser may hand back the same object after a reconnect
-      } catch (e) { }
+        await within(4000, chr.startNotifications());
+      } catch (e) {
+        // A request that is stuck can block everything after it. The page works without the
+        // answers, so connect again and leave them out.
+        if (e && e.stuck) {
+          skipReplies = true;
+          chr = null;
+          device.gatt.disconnect();
+          await sleep(700);
+          return connectTo();
+        }
+      }
     }
   } catch (e) {
     console.warn(e);
     chr = null; state = DISCONNECTED; render();
     // Let go of it: an HM-10 that is still held can't be found or connected to again.
-    if (device.gatt && device.gatt.connected) { device.gatt.disconnect(); device = null; }   // wrong device: choose again
-    setStatus('Povezivanje nije uspelo. Da li je Arduino uključen?');
+    if (device.gatt && device.gatt.connected) device.gatt.disconnect();
+    if (!focus.running()) device = null;     // the next tap opens the list again (the plant reconnects by itself)
+    setStatus('Povezivanje nije uspelo (' + step + ': ' + errorText(e) + '). Da li je Arduino uključen?');
     return;
   }
   state = CONNECTED;
@@ -462,7 +526,7 @@ function render() {
   l.textContent = on ? (heartOn ? 'Zaustavi' : catChosen() ? 'Pokreni Djidji' : 'Pokreni srce') : searching ? 'Povezivanje…' : 'Poveži';
   l.classList.toggle('strong', state === DISCONNECTED || (on && !heartOn));     // the thing to press next
   drawHeart();
-  $('allDevices').hidden = state !== DISCONNECTED || !navigator.bluetooth || TEST;
+  $('allDevices').hidden = state !== DISCONNECTED || !navigator.bluetooth || TEST || IOS;     // on an iPhone the list always shows everything
 }
 
 // The heart on the home screen: a small LED matrix, like the real one. Same as HeartView.java.
