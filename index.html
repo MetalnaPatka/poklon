@@ -151,6 +151,7 @@
   <div class="menu" id="menu">
     <button id="snakeBtn">Zmijica</button>
     <button id="tetrisBtn">Tetris</button>
+    <button id="breakoutBtn">Cigle</button>
     <button id="pianoBtn">Klavir</button>
     <button id="paintBtn">Crtaj</button>
     <button id="focusBtn">Fokus</button>
@@ -639,6 +640,7 @@ function drawCat(ctx, W, H, side, t, moving, lit) {
 const ICONS = {
   snakeBtn: ['#ff7a90', '#####..#', '....#...', '....#...', '#####...', '#.......', '#.......', '######..', '........'],
   tetrisBtn: ['#6ea8ff', '...##...', '...##...', '.######.', '.######.', '........', '##....##', '####..##', '####..##'],
+  breakoutBtn: ['#ffb13d', '###.###.', '........', '.###.###', '........', '....#...', '........', '........', '..####..'],
   pianoBtn: ['#ffb13d', '..######', '..#....#', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'],
   customBtn: ['#b58cff', '.#......', '###...#.', '.#...###', '...#..#.', '..###...', '.#####..', '..###...', '...#....'],
   paintBtn: ['#45d6e8', '.....##.', '....####', '...####.', '..####..', '.####...', '####....', '###.....', '#.......'],
@@ -1382,16 +1384,16 @@ const piano = {
 function openPiano() { show('piano'); }
 
 // ================================================================ games
-// Snake and Tetris run on the Arduino (Games.h); the phone is the gamepad. Same as GameScreen.java.
-// Sends one letter per press: 'G' / 'H' start, l r u v = left right up down (up turns a Tetris piece), x = drop,
-// p = pause, g = go on. The Arduino answers with 'G', kind, status, score (3), length or level, checksum, '\n'.
-const G_IDLE = -1, G_PLAY = 0, G_PAUSE = 1, G_OVER = 2, SNAKE = 1, TETRIS = 2;
+// Snake, Tetris and Breakout run on the Arduino (Games.h); the phone is the gamepad. Same as GameScreen.java.
+// Sends one letter per press: 'G' / 'H' / 'J' start, l r u v = left right up down (up turns a Tetris piece), x = drop,
+// p = pause, g = go on. In Breakout l / r repeat while held, v = released, u = launch the ball. The Arduino answers with 'G', kind, status, score (3), length, level or lives, checksum, '\n'.
+const G_IDLE = -1, G_PLAY = 0, G_PAUSE = 1, G_OVER = 2, SNAKE = 1, TETRIS = 2, BREAKOUT = 3;
 const ARROW = turn => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${turn} 12 12)" d="M6 15l6-6 6 6"/></svg>`;
 const TURN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5"/></svg>';
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 
 const game = {
-  kind: SNAKE, status: G_IDLE, score: 0, extra: 0, packet: null, repeatTimer: null, press: 0,
+  kind: SNAKE, status: G_IDLE, score: 0, extra: 0, packet: null, repeatTimer: null, press: 0, held: '',
 
   init() {
     // place in the 3x3 grid, letter, name for a screen reader
@@ -1400,7 +1402,7 @@ const game = {
       b.style.gridArea = `${row} / ${col}`;
       b.dataset.key = key;
       b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.down(key); });
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => this.up());
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (this.held === key) this.up(); });
       b.addEventListener('contextmenu', e => e.preventDefault());
       $('pad').appendChild(b);
     });
@@ -1408,7 +1410,12 @@ const game = {
       const key = { ArrowUp: 'u', ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'v', ' ': 'x' }[e.key];
       if (!key || !this.visible() || this.status !== G_PLAY) return;
       e.preventDefault();
-      if (!e.repeat || (this.kind === TETRIS && 'lrv'.includes(key))) this.key(key);
+      if (this.kind === BREAKOUT) { if (!e.repeat) this.down(key); }
+      else if (!e.repeat || (this.kind === TETRIS && 'lrv'.includes(key))) this.key(key);
+    });
+    window.addEventListener('keyup', e => {
+      const key = { ArrowLeft: 'l', ArrowRight: 'r' }[e.key];
+      if (key && this.kind === BREAKOUT && this.held === key) this.up();
     });
     $('gMain').onclick = () => this.main();
   },
@@ -1416,14 +1423,14 @@ const game = {
   open(kind) {
     this.kind = kind; this.status = G_IDLE; this.score = 0; this.extra = 0;
     const tetris = kind === TETRIS;
-    $('gIcon').innerHTML = iconSvg(ICONS[tetris ? 'tetrisBtn' : 'snakeBtn']);
-    const looks = { u: tetris ? [TURN, 'Okreni'] : [ARROW(0), 'Gore'], l: [ARROW(270), 'Levo'], r: [ARROW(90), 'Desno'],
+    $('gIcon').innerHTML = iconSvg(ICONS[tetris ? 'tetrisBtn' : kind === SNAKE ? 'snakeBtn' : 'breakoutBtn']);
+    const looks = { u: tetris ? [TURN, 'Okreni'] : [ARROW(0), kind === SNAKE ? 'Gore' : 'Ispali'], l: [ARROW(270), 'Levo'], r: [ARROW(90), 'Desno'],
                     v: [ARROW(180), 'Dole'], x: [DROP, 'Spusti'] };
     for (const b of $('pad').children) {
       const [svg, name] = looks[b.dataset.key];
       b.innerHTML = svg;
       b.setAttribute('aria-label', name);
-      b.hidden = b.dataset.key === 'x' && !tetris;
+      b.hidden = (b.dataset.key === 'x' && !tetris) || (b.dataset.key === 'v' && kind === BREAKOUT);
     }
     show('game');
     this.refresh();
@@ -1436,7 +1443,7 @@ const game = {
     else {
       stopPainting();                       // the game takes over the matrix
       heartOn = false;
-      sendChar(this.kind === TETRIS ? 'H' : 'G');
+      sendChar(this.kind === TETRIS ? 'H' : this.kind === SNAKE ? 'G' : 'J');
       this.status = G_PLAY; this.score = 0; this.extra = 0;
       render();
     }
@@ -1454,16 +1461,22 @@ const game = {
     this.up();
     vibrate(10);
     this.key(k);
-    if (this.kind !== TETRIS || !'lrv'.includes(k)) return;
+    if (this.kind === SNAKE || !'lrv'.includes(k)) return;
+    this.held = k;
     const press = this.press;               // holding moves the piece on, never faster than Bluetooth can send
     const again = () => {
       if (press !== this.press || this.status !== G_PLAY) return;
       this.key(k);
       writes.then(() => { if (press === this.press) this.repeatTimer = setTimeout(again, 70); });
     };
-    this.repeatTimer = setTimeout(again, 230);
+    this.repeatTimer = setTimeout(again, this.kind === TETRIS ? 230 : 100);
   },
-  up() { this.press++; clearTimeout(this.repeatTimer); },
+  up() {
+    this.press++;
+    clearTimeout(this.repeatTimer);
+    if (this.held && this.kind === BREAKOUT && this.status === G_PLAY) sendChar('v');     // the paddle stops
+    this.held = '';
+  },
   back() {
     this.up();
     if (this.status !== G_IDLE) sendChar('0');
@@ -1494,10 +1507,11 @@ const game = {
     $('gScore').textContent = this.score;
     $('gBest').textContent = store.get('best' + this.kind, 0);
     $('gExtra').textContent = this.extra;
-    $('gExtraName').textContent = tetris ? 'Nivo' : 'Dužina';
-    $('gTitle').textContent = s === G_OVER ? 'Kraj igre' : s === G_PAUSE ? 'Pauza' : tetris ? 'Tetris' : 'Zmijica';
+    $('gExtraName').textContent = tetris ? 'Nivo' : this.kind === SNAKE ? 'Dužina' : 'Životi';
+    $('gTitle').textContent = s === G_OVER ? 'Kraj igre' : s === G_PAUSE ? 'Pauza' : tetris ? 'Tetris' : this.kind === SNAKE ? 'Zmijica' : 'Cigle';
     $('gHint').textContent = s === G_OVER ? (this.score > 0 && this.score >= store.get('best' + this.kind, 0) ? 'Novi rekord! Bravo!' : 'Hoćeš li još jednu?')
-      : tetris ? 'Igra je na matrici, a telefon je džojstik.' : 'Igra je na matrici. Kroz ivicu izlaziš na drugu stranu.';
+      : tetris ? 'Igra je na matrici, a telefon je džojstik.'
+      : this.kind === BREAKOUT ? 'Igra je na matrici. Drži strelicu da pomeraš, a gornja ispaljuje lopticu.' : 'Igra je na matrici. Kroz ivicu izlaziš na drugu stranu.';
     const m = $('gMain');
     m.textContent = !on ? (state === CONNECTING ? 'Povezivanje…' : 'Poveži') : s === G_PLAY ? 'Pauza' : s === G_PAUSE ? 'Nastavi' : s === G_OVER ? 'Igraj ponovo' : 'Počni';
     m.classList.toggle('soft', s === G_PLAY || state === CONNECTING);
@@ -1568,6 +1582,7 @@ $('paintBtn').onclick = openPaint;
 $('focusBtn').onclick = openFocus;
 $('snakeBtn').onclick = () => game.open(SNAKE);
 $('tetrisBtn').onclick = () => game.open(TETRIS);
+$('breakoutBtn').onclick = () => game.open(BREAKOUT);
 $('lightBtn').onclick = toggleLight;
 $('menu').addEventListener('scroll', showDots, { passive: true });
 document.querySelector('#game .back').onclick = () => game.back();
