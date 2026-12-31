@@ -153,6 +153,9 @@
   #toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); background: #3a2c4a;
     color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 20; max-width: 90vw; text-align: center; }
 </style>
+<link rel="stylesheet" href="quiz/quiz.css?v=1">
+<script src="quiz/data.js?v=1"></script>
+<script src="quiz/quiz.js?v=1"></script>
 </head>
 <body>
 
@@ -173,7 +176,7 @@
     <button id="snakeBtn">Zmijica</button>
     <button id="tetrisBtn">Tetris</button>
     <button id="breakoutBtn">Cigle</button>
-    <button id="skockoBtn">Skočko</button>
+    <button id="slagBtn">Slagalica</button>
     <button id="sukunaBtn">Sukuna</button>
     <button id="flashBtn">Black Flash</button>
     <button id="redBtn">Gojo Red</button>
@@ -184,6 +187,8 @@
   </div>
   <div id="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
 </div>
+
+<div id="slag" class="screen quiz"></div>
 
 <div id="game" class="screen">
   <div class="top"><button class="back">‹ Nazad</button><div class="st"></div></div>
@@ -452,6 +457,7 @@ async function connectTo() {
   send([...brightnessPacket(), soundOn() ? 83 : 115, 67]);
   if (painting) startPainting(1000);                 // after the "connected" blink
   else if (focus.running()) setTimeout(() => focus.sync(), 1000);
+  else if ($('slag').classList.contains('on')) setTimeout(() => quiz.reconnected(), 1000);
 }
 
 // One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat.
@@ -907,7 +913,7 @@ const ICONS = {
   snakeBtn: ['#ff7a90', '#####..#', '....#...', '....#...', '#####...', '#.......', '#.......', '######..', '........'],
   tetrisBtn: ['#6ea8ff', '...##...', '...##...', '.######.', '.######.', '........', '##....##', '####..##', '####..##'],
   breakoutBtn: ['#ffb13d', '###.###.', '........', '.###.###', '........', '....#...', '........', '........', '..####..'],
-  skockoBtn: ['#45d6e8', '..###...', '..###...', '#..#..#.', '.#####..', '...#....', '..#.#...', '.#...#..', '........'],
+  slagBtn: ['#45d6e8', '.######.', '#......#', '#..##..#', '#.#..#.#', '#.####.#', '#.#..#.#', '#......#', '.######.'],
   sukunaBtn: ['#ff2e57', '##....##', '.##..##.', '..#..#..', '........', '.#....#.', '..#..#..', '........', '.######.'],
   flashBtn: ['#ff2e57', '....##..', '...##...', '..##....', '.######.', '....##..', '...##...', '..##....', '.#......'],
   redBtn: ['#ff2e57', '...##...', '.#....#.', '...##...', '#.####.#', '#.####.#', '...##...', '.#....#.', '...##...'],
@@ -975,7 +981,7 @@ function brightnessPacket() {               // filler, 'B', the level twice as a
 function sendBrightness() { brightnessQueued = false; send(brightnessPacket()); }
 
 function show(id) {
-  for (const s of ['home', 'paint', 'focus', 'piano', 'game']) $(s).classList.toggle('on', s === id);
+  for (const s of ['home', 'paint', 'focus', 'piano', 'game', 'slag']) $(s).classList.toggle('on', s === id);
   if (id === 'piano') piano.layout();
   if (id === 'paint') paint.draw();
   if (id === 'home') drawHeart();
@@ -1778,8 +1784,8 @@ const game = {
     this.up();
     if (this.status !== G_IDLE) sendChar('0');
     this.status = G_IDLE;
-    keepAwake(false);
-    show('home');
+    keepAwake(this.kind === SKOCKO);
+    show(this.kind === SKOCKO ? 'slag' : 'home');      // Skočko is in the quiz's menu
   },
   // How many symbols are in the try that is being made; 0 while the Arduino shows the hits.
   placed() {
@@ -1851,6 +1857,18 @@ const game = {
   }
 };
 
+// ============================================================ Slagalica
+// The quiz itself is in quiz/quiz.js; this is what it needs from the page. The app has the same in QuizScreen.java.
+const quizHost = {
+  connected: () => state === CONNECTED,
+  send,
+  takeOver() { stopPainting(); if (heartOn) { heartOn = false; render(); } },
+  skocko: () => game.open(SKOCKO),
+  exit() { keepAwake(false); show('home'); },
+  buzz: () => vibrate(10),
+  words: () => fetch('quiz/reci.bin?v=1').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+};
+
 // =============================================================== custom
 // The ✨ Posebno button: put new ideas in onPress(). Same tools as Custom.java in the app.
 const matrix = {
@@ -1917,7 +1935,7 @@ $('focusBtn').onclick = openFocus;
 $('snakeBtn').onclick = () => game.open(SNAKE);
 $('tetrisBtn').onclick = () => game.open(TETRIS);
 $('breakoutBtn').onclick = () => game.open(BREAKOUT);
-$('skockoBtn').onclick = () => game.open(SKOCKO);
+$('slagBtn').onclick = () => { show('slag'); keepAwake(true); quiz.start($('slag'), quizHost); };
 $('lightBtn').onclick = toggleLight;
 $('menu').addEventListener('scroll', showDots, { passive: true });
 document.querySelector('#game .back').onclick = () => game.back();
