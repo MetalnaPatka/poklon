@@ -176,6 +176,7 @@
     <button id="skockoBtn">Skočko</button>
     <button id="sukunaBtn">Sukuna</button>
     <button id="flashBtn">Black Flash</button>
+    <button id="redBtn">Gojo Red</button>
     <button id="pianoBtn">Klavir</button>
     <button id="paintBtn">Crtaj</button>
     <button id="focusBtn">Fokus</button>
@@ -564,10 +565,10 @@ function catFrame(p) {
 }
 
 
-// ================================================= Sukuna and Black Flash
-// Two shows in shades of red, 16x16. The same art and timing are in Jjk.h (Arduino) and Jjk.java (app): change all
+// ================================================= Sukuna, Black Flash and Red
+// Three shows in shades of red, 16x16. The same art and timing are in Jjk.h (Arduino) and Jjk.java (app): change all
 // three. Every light is a brightness from 0 to 255, because behind the red sheet only brightness is seen.
-const SUKUNA_LEN = 9200, FLASH_LEN = 5400;
+const SUKUNA_LEN = 9200, FLASH_LEN = 4700, RED_LEN = 4800;
 const SUKUNA_FACE = [       // the left half; the right half is its mirror image
   '........',              // 1 slit of the upper eye, # rest of it, o lower eye, - marks, m mouth, t gaps between teeth
   '...-...-',
@@ -597,7 +598,8 @@ const FIST = [            // with a bit of the arm
   '---#----#',
   '...######',
   '....###..'];
-const FLASH_HEART = [0, 0x1E78, 0x3FFC, 0x7FFE, 0x7FFE, 0x7FFE, 0x7FFE, 0x7FFE, 0x3FFC, 0x1FF8, 0x0FF0, 0x07E0, 0x03C0, 0x0180, 0, 0];
+const HAND = ['..##...', '-#---..', '-######', '-#---..', '-####..', '..##...'];     // a finger pointing right
+const COS = [64, 59, 45, 24, 0, -24, -45, -59, -64, -59, -45, -24, 0, 24, 45, 59];
 const BOLT_X = [1, 1, 0, -1, -1, -1, 0, 1], BOLT_Y = [0, 1, 1, 1, 0, -1, -1, -1];
 const lights = new Uint8Array(256);
 
@@ -720,14 +722,56 @@ function flashFrame(t) {
     lights[y * 16 + x] = lights[y * 16 + 15 - x];
     lights[y * 16 + 15 - x] = a;
   }
-  const v = scale(100, ramp(t, 3600, 1500));                        // what is left glows on as the heart
-  if (v) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (FLASH_HEART[y] & 0x8000 >> x) light(x, y, v);
+}
+
+// Gojo's Red: light gathers into a ball at his fingertip, everything holds still, then it bursts.
+function redFrame(t) {
+  const cx = 9, cy = 7;
+  lights.fill(0);
+  if (t < 3180) {
+    const v = Math.min(ramp(t, 400, 400), 255 - scale(170, ramp(t, 2800, 200)));
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) {
+      const c = HAND[y][x];
+      if (c !== '.') light(x, y + 5, scale(c === '#' ? 110 : 60, v));
+    }
+    if (t < 900) return;
+    if (t >= 2800) { light(cx, cy, 255); return; }                  // one bright point: the quiet before the burst
+    for (let i = 0; i < 12; i++) {                                  // sparks spiral in
+      const p = (t + i * 75) % 900, born = t - p;
+      if (born < 800 || born > 2300) continue;
+      const r = Math.trunc((900 - p) * 8 / 45), a = i * 5 + Math.trunc(p / 90) & 15;
+      light(cx + (COS[a] * r + 512 >> 10), cy + (COS[a + 12 & 15] * r + 512 >> 10), 60 + Math.trunc(p / 6));
+    }
+    const size = Math.trunc(ramp(t, 900, 1800) * 6 / 255) + Math.trunc(t / 120) % 2 * 2, halo = size + Math.trunc(ramp(t, 900, 600) * 5 / 255);
+    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+      const d = x * x + y * y;
+      if (d <= size) light(cx + x, cy + y, 255); else if (d <= halo) light(cx + x, cy + y, 80);
+    }
+    return;
+  }
+  if (t < 3270) { lights.fill(220); return; }
+  const a = t - 3270;
+  for (let wave = 0; wave < 2; wave++) {                            // two shock waves, bright at the front
+    const r = Math.trunc((a - wave * 260) / 38);
+    if (a >= wave * 260 && r < 17) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      for (let k = 0; k < 4 && k <= r; k++)
+        if (d < (r - k + 1) * (r - k + 1) && d >= (r - k) * (r - k)) light(x, y, scale(255 - k * 70, wave ? 130 : 255));
+    }
+  }
+  const v = 255 - ramp(a, 300, 1300);
+  for (let i = 0; i < 16; i++) {                                    // glowing pieces fly off
+    const r = Math.trunc(a * (chance(i + 3) % 5 + 3) / 40);
+    if (r > 230) continue;
+    light(cx + (COS[i] * r + 512 >> 10), cy + (COS[i + 12 & 15] * r + 512 >> 10), v);
+    if (r > 20) light(cx + (COS[i] * (r - 20) + 512 >> 10), cy + (COS[i + 12 & 15] * (r - 20) + 512 >> 10), scale(80, v));
+  }
 }
 
 // ================================================================= home
 let heartOn = false;                       // the heart, the cat when that is chosen, or a show
-const SUKUNA = 3, FLASH = 4;               // also the commands '3' and '4'
-let jjk = 0, jjkStart = 0;                 // SUKUNA or FLASH while that is on
+const SUKUNA = 3, FLASH = 4, GOJO = 5;     // also the commands '3', '4' and '5'
+let jjk = 0, jjkStart = 0;                 // one of these while it is on
 let catStart = 0;                          // when the cat on this page started moving
 const catChosen = () => store.get('cat', false);
 const startCommand = () => catChosen() ? '2' : '1';
@@ -747,7 +791,7 @@ function choose(cat) {
   render();
   if (state === CONNECTED && heartOn) sendChar(startCommand());      // switches over at once
 }
-// Sukuna and Black Flash: each tap on a card plays it once, from the start. The big button stops them.
+// Sukuna, Black Flash and Red: each tap on a card plays it once, from the start; then everything stops.
 let jjkTimer = 0;
 function setJjk(kind) { clearTimeout(jjkTimer); jjk = kind; jjkStart = now(); showChoice(); }
 function startJjk(kind) {
@@ -756,12 +800,11 @@ function startJjk(kind) {
   heartOn = true;
   setJjk(kind);
   sendChar(String(kind));
-  jjkTimer = setTimeout(jjkOver, kind === FLASH ? FLASH_LEN : SUKUNA_LEN);
+  jjkTimer = setTimeout(jjkOver, kind === SUKUNA ? SUKUNA_LEN : kind === FLASH ? FLASH_LEN : RED_LEN);
   render();
 }
-function jjkOver() {                       // the beating heart follows
-  if (heartOn) store.set('cat', false);
-  setJjk(0);
+function jjkOver() {
+  heartOn = false;
   render();
 }
 function setStatus(s) {
@@ -822,7 +865,9 @@ function drawHeart() {
 }
 
 function drawJjk(ctx, W, H, side, t) {
-  if (jjk === SUKUNA) sukunaFrame(still.matches ? 3600 : Math.floor(t)); else flashFrame(still.matches ? 2900 : Math.floor(t));
+  if (jjk === SUKUNA) sukunaFrame(still.matches ? 3600 : Math.floor(t));
+  else if (jjk === FLASH) flashFrame(still.matches ? 2900 : Math.floor(t));
+  else redFrame(still.matches ? 2700 : Math.floor(t));
   const cell = side * 0.92 / 16, h = cell * 0.42, left = W / 2 - cell * 8, top = H / 2 - cell * 8;
   lights.forEach((v, i) => {
     const k = (v / 255) ** 0.45;
@@ -865,6 +910,7 @@ const ICONS = {
   skockoBtn: ['#45d6e8', '..###...', '..###...', '#..#..#.', '.#####..', '...#....', '..#.#...', '.#...#..', '........'],
   sukunaBtn: ['#ff2e57', '##....##', '.##..##.', '..#..#..', '........', '.#....#.', '..#..#..', '........', '.######.'],
   flashBtn: ['#ff2e57', '....##..', '...##...', '..##....', '.######.', '....##..', '...##...', '..##....', '.#......'],
+  redBtn: ['#ff2e57', '...##...', '.#....#.', '...##...', '#.####.#', '#.####.#', '...##...', '.#....#.', '...##...'],
   pianoBtn: ['#ffb13d', '..######', '..#....#', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'],
   customBtn: ['#b58cff', '.#......', '###...#.', '.#...###', '...#..#.', '..###...', '.#####..', '..###...', '...#....'],
   paintBtn: ['#45d6e8', '.....##.', '....####', '...####.', '..####..', '.####...', '####....', '###.....', '#.......'],
@@ -1859,6 +1905,7 @@ $('heartChoice').onclick = () => choose(false);
 $('catChoice').onclick = () => choose(true);
 $('sukunaBtn').onclick = () => startJjk(SUKUNA);
 $('flashBtn').onclick = () => startJjk(FLASH);
+$('redBtn').onclick = () => startJjk(GOJO);
 showChoice();
 $('status').onclick = onStatusTap;
 $('allDevices').onclick = () => startConnect(true);
