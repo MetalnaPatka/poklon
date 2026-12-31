@@ -1,0 +1,71 @@
+/* Slagalica, for the website and the app. The colours and buttons come from the page around it. */
+.quiz .qTitle { flex: 1; text-align: right; font-size: 20px; font-weight: 700; padding-right: 4px; }
+.quiz .qMenu { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.quiz .qMenu button { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 10px 16px; border-radius: 20px; text-align: left; }
+.quiz .qMenu svg { width: 36px; height: 36px; flex: none; }
+.quiz .qMenu span { flex: 1; min-width: 0; }
+.quiz .qMenu b { display: block; font-size: 18px; font-weight: 500; }
+.quiz .qMenu small { font-size: 14px; color: var(--fg); }
+.quiz .qMenu em { font-style: normal; font-size: 13px; color: var(--fg); white-space: nowrap; }
+
+.quiz .qLine { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.quiz .qLine > b { min-width: 56px; padding: 6px 10px; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums;
+  background: var(--btn); border: 1px solid var(--line); border-radius: 14px; }
+.quiz .qBar { flex: 1; height: 28px; position: relative; border-radius: 14px; background: var(--btn); border: 1px solid var(--line); overflow: hidden; }
+.quiz .qBar i { position: absolute; left: 0; top: 0; bottom: 0; background: #7c4a86; transition: width .2s linear; }
+.quiz .qBar.hurry i { background: var(--red); }
+.quiz .qBar span { position: absolute; inset: 0; text-align: center; line-height: 26px; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.quiz .qBody { flex: 1; display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.quiz .qMsg { min-height: 42px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; text-align: center; font-size: 15px;
+  line-height: 1.35; color: var(--fg); }
+.quiz .qMsg b { color: #fff; font-size: 18px; }
+.quiz .row { margin-top: 0; gap: 10px; }
+.quiz .qBig { min-height: 56px; width: 100%; font-size: 18px; border-radius: 28px; background: var(--red); border-color: var(--red); }
+.quiz .qBig.soft { background: var(--btn); border-color: var(--line); }
+.quiz .good { background: #1f7a4a !important; border-color: #35b572 !important; opacity: 1; }
+.quiz .bad { background: #7a1f34 !important; border-color: #ff2e57 !important; opacity: 1; }
+.quiz .miss { border-style: dashed; border-color: #8a789c; }
+.quiz .now { border-color: #fff !important; box-shadow: inset 0 0 0 1px #fff; }
+
+.quiz .qEnd { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; }
+.quiz .qEnd b { font-size: 72px; line-height: 1; font-weight: 900; }
+.quiz .qEnd small { font-size: 16px; color: var(--fg); }
+
+.quiz .qWord { min-height: 52px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; border-bottom: 2px solid var(--line); }
+.quiz .qWord span { min-width: 25px; padding: 0 4px; font-size: 24px; line-height: 42px; text-align: center; font-weight: 700; }
+.quiz .qTiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quiz .qTiles button { height: 64px; font-size: 24px; font-weight: 700; border-radius: 16px; }
+
+.quiz .qGoal { text-align: center; font-size: 64px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.quiz .qSum { min-height: 64px; padding: 10px 14px; border-radius: 16px; background: #171021; border: 1px solid var(--line); display: flex; flex-wrap: wrap;
+  gap: 8px; align-items: center; justify-content: space-between; font-size: 19px; }
+.quiz .qSum span { color: var(--fg); }
+.quiz .qNums, .quiz .qOps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.quiz .qNums button { height: 60px; font-size: 22px; font-weight: 700; border-radius: 16px; padding: 0; }
+.quiz .qOps button { height: 52px; font-size: 24px; border-radius: 16px; padding: 0; }
+
+.quiz .qPairs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.quiz .qPairs > * { min-height: 50px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 8px; font-size: 15px;
+  line-height: 1.2; border-radius: 14px; background: var(--btn); border: 1px solid var(--line); overflow-wrap: anywhere; }
+
+.quiz .qQuestion { min-height: 120px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 21px; line-height: 1.35; font-weight: 500; }
+.quiz .qChoices { display: grid; gap: 10px; }
+.quiz .qChoices button { min-height: 58px; font-size: 18px; border-radius: 18px; padding: 8px 12px; }
+
+.quiz .qCols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quiz .qCols > div { display: grid; gap: 4px; }
+.quiz .qCols button { min-height: 38px; font-size: 14px; line-height: 1.15; border-radius: 10px; padding: 2px 6px; color: var(--fg); overflow-wrap: anywhere; }
+.quiz .qCols .open { color: #fff; background: #3a2a4c; }
+.quiz .qHead { font-weight: 700; color: #fff !important; background: #171021; }
+.quiz .qFinal { min-height: 48px; font-size: 17px; border-radius: 14px; }
+
+.quiz .qSteps { display: grid; gap: 6px; }
+.quiz .qSteps div { min-height: 44px; padding: 6px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px;
+  line-height: 1.25; border-radius: 14px; color: #6d5a80; border: 1px solid var(--line); }
+.quiz .qSteps .open { color: #fff; background: var(--btn); }
+.quiz .qAsk { display: flex; gap: 8px; }
+.quiz .qAsk input { flex: 1; min-width: 0; height: 52px; font: inherit; font-size: 17px; color: #fff; background: #171021; border: 1px solid #8a789c; border-radius: 16px;
+  padding: 0 14px; -webkit-user-select: text; user-select: text; }
+.quiz .qAsk input:focus { outline: 2px solid #fff; }
+.quiz .qAsk button { padding: 0 18px; background: var(--red); border-color: var(--red); border-radius: 16px; }
