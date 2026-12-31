@@ -212,7 +212,56 @@ const QUIZ_DATA = {
     'Koja bakterija je najčešće povezana sa čirom na dvanaestopalačnom crevu?|Helicobacter pylori|Escherichia coli|Staphylococcus aureus|Clostridium tetani',
     'Koliko stalnih zuba ima odrastao čovek, sa umnjacima?|32|28|30|36',
     'Koji hormon izaziva kontrakcije materice pri porođaju?|Oksitocin|Prolaktin|Progesteron|Kalcitonin',
-    'Koji element ulazi u sastav hormona štitaste žlezde?|Jod|Fluor|Natrijum|Bakar'
+    'Koji element ulazi u sastav hormona štitaste žlezde?|Jod|Fluor|Natrijum|Bakar',
+    // Medicina, treća godina
+    'Koji tip nekroze je tipičan za infarkt miokarda?|Koagulaciona|Kolikvaciona|Kazeozna|Masna',
+    'Koji tip nekroze je tipičan za infarkt mozga?|Kolikvaciona|Koagulaciona|Kazeozna|Fibrinoidna',
+    'Za koju bolest je tipična kazeozna nekroza?|Tuberkulozu|Infarkt bubrega|Akutni pankreatitis|Reumatsku groznicu',
+    'Za koju bolest su karakteristične Rid-Šternbergove ćelije?|Hočkinov limfom|Multipli mijelom|Burkitov limfom|Hroničnu limfocitnu leukemiju',
+    'Virhovljevu trijadu čine staza, hiperkoagulabilnost i:|Oštećenje endotela|Hipertenzija|Anemija|Vazospazam',
+    'Kako se zove zamena jednog zrelog tipa tkiva drugim?|Metaplazija|Displazija|Hiperplazija|Anaplazija',
+    'Koji enzimi izvršavaju apoptozu?|Kaspaze|Kinaze|Lipaze|Amilaze',
+    'Šta sadrže „ćelije srčane slabosti“ u plućima?|Hemosiderin|Ugljenu prašinu|Melanin|Glikogen',
+    'Za koju bolest je karakterističan Filadelfija hromozom?|Hroničnu mijeloidnu leukemiju|Hočkinov limfom|Multipli mijelom|Folikularni limfom',
+    'Kojom bojom se dokazuje amiloid?|Kongo crvenim|Sudan crnim|Toluidin plavim|Alcijan plavim',
+    'Koji tumor-supresorski gen zovu „čuvar genoma“?|TP53|RAS|MYC|HER2',
+    'Za koju bolest su karakteristična Ašofova telašca?|Reumatsku groznicu|Infektivni endokarditis|Sifilis|Sarkoidozu',
+    'Koja bolest se tipično odlikuje nekazeoznim granulomima u plućima?|Sarkoidoza|Tuberkuloza|Lobarna pneumonija|Emfizem',
+    'Koji je najčešći primarni maligni tumor jetre odraslih?|Hepatocelularni karcinom|Holangiokarcinom|Angiosarkom|Hepatoblastom',
+    'Koji je najčešći histološki tip karcinoma debelog creva?|Adenokarcinom|Skvamocelularni karcinom|Sarkom|Karcinoid',
+    'Kojim bojenjem se dokazuju acidorezistentni bacili?|Po Cil-Nilsenu|Po Gramu|Po Gimzi|Po Papanikolauu',
+    'Kojim testom se Staphylococcus aureus razlikuje od većine drugih stafilokoka?|Koagulaza|Katalaza|Oksidaza|Ureaza',
+    'Kojim testom se stafilokoke razlikuju od streptokoka?|Katalaza|Koagulaza|Oksidaza|Ureaza',
+    'Koji enzim pomaže bakteriji Helicobacter pylori da preživi u želucu?|Ureaza|Koagulaza|Hijaluronidaza|Beta-laktamaza',
+    'Kom tipu preosetljivosti pripada anafilaksija?|Tipu I|Tipu II|Tipu III|Tipu IV',
+    'Kom tipu preosetljivosti pripada kontaktni dermatitis?|Tipu IV|Tipu I|Tipu II|Tipu III',
+    'Koje ćelije pre svega napada HIV?|CD4+ T limfocite|CD8+ T limfocite|B limfocite|Neutrofile',
+    'Od kojih ćelija nastaju plazma ćelije?|Od B limfocita|Od T limfocita|Od monocita|Od bazofila',
+    'Koja klasa antitela se prva javlja u primarnom imunskom odgovoru?|IgM|IgG|IgA|IgE',
+    'Koji virus hepatitisa ima DNK genom?|Hepatitis B|Hepatitis A|Hepatitis C|Hepatitis E',
+    'Oslobađanje kog neurotransmitera blokira botulinum toksin?|Acetilholina|Dopamina|GABA|Serotonina',
+    'Suv kašalj je tipično neželjeno dejstvo kojih lekova?|ACE inhibitora|Beta blokatora|Statina|Blokatora kalcijumskih kanala',
+    'Na kom delu nefrona deluje furosemid?|Na ushodnom kraku Henleove petlje|Na proksimalnom tubulu|Na distalnom tubulu|Na sabirnom kanalu',
+    'Koji enzim inhibiraju statini?|HMG-CoA reduktazu|Ciklooksigenazu|Ksantin-oksidazu|Lipoproteinsku lipazu',
+    'Šta inhibira omeprazol?|Protonsku pumpu|H2 receptore|Muskarinske receptore|Pepsin',
+    'Kako deluje salbutamol?|Kao beta-2 agonist|Kao beta-1 blokator|Kao muskarinski antagonist|Kao alfa-1 agonist',
+    'Čime se prati terapija varfarinom?|INR-om|aPTT-om|Vremenom krvarenja|Brojem trombocita',
+    'Koji antibiotici su poznati po ototoksičnosti i nefrotoksičnosti?|Aminoglikozidi|Penicilini|Tetraciklini|Linkozamidi',
+    'Koji antibiotici mogu trajno da oboje zube u razvoju?|Tetraciklini|Penicilini|Makrolidi|Cefalosporini',
+    'Koji lek se ne daje deci sa virusnom infekcijom zbog Rejevog sindroma?|Aspirin|Paracetamol|Ibuprofen|Amoksicilin',
+    'Kojoj grupi lekova pripada metformin?|Bigvanidima|Derivatima sulfonilureje|Glitazonima|SGLT2 inhibitorima',
+    'Preko kojih opioidnih receptora morfin pre svega ublažava bol?|Mi|Kapa|Delta|Nociceptinskih',
+    'Kusmaulovo disanje je tipično za:|Metaboličku acidozu|Metaboličku alkalozu|Respiratornu alkalozu|Hipotermiju',
+    'Koji poremećaj nastaje posle dugotrajnog povraćanja želudačnog sadržaja?|Metabolička alkaloza|Metabolička acidoza|Respiratorna acidoza|Respiratorna alkaloza',
+    'Šta je u suštini Adisonove bolesti?|Insuficijencija kore nadbubrega|Višak kortizola|Tumor srži nadbubrega|Manjak hormona štitaste žlezde',
+    'Višak kog hormona izaziva Kušingov sindrom?|Kortizola|Aldosterona|Adrenalina|Tiroksina',
+    'Višak kog hormona je u osnovi Konovog sindroma?|Aldosterona|Kortizola|Adrenalina|Hormona rasta',
+    'Na šta su usmerena antitela kod Grejvsove bolesti?|Na receptor za TSH|Na acetilholinski receptor|Na unutrašnji faktor|Na dvolančanu DNK',
+    'Na šta su najčešće usmerena antitela kod mijastenije gravis?|Na acetilholinski receptor|Na receptor za TSH|Na bazalnu membranu|Na unutrašnji faktor',
+    'Zašto hipoalbuminemija dovodi do edema?|Zbog pada onkotskog pritiska plazme|Zbog rasta onkotskog pritiska plazme|Zbog pada hidrostatskog pritiska|Zbog manje propustljivosti kapilara',
+    'Kolika je dnevna proteinurija kod nefrotskog sindroma odraslih?|Najmanje 3,5 g|Oko 0,3 g|Oko 1 g|Najmanje 15 g',
+    'Koji marker je najvažniji za dijagnozu infarkta miokarda?|Troponin|Amilaza|Kreatinin|Alkalna fosfataza',
+    'Koji period otprilike odražava HbA1c?|Poslednja 2 do 3 meseca|Poslednja 2 do 3 dana|Poslednju nedelju|Poslednju godinu'
   ],
 
   spojnice: [
@@ -253,7 +302,15 @@ const QUIZ_DATA = {
     ['Spoji simptom i njegovo značenje', 'Tahikardija=Ubrzan rad srca', 'Bradikardija=Usporen rad srca', 'Dispneja=Otežano disanje', 'Cijanoza=Plavičasta boja kože', 'Edem=Otok', 'Hematurija=Krv u mokraći', 'Ikterus=Žutilo kože i beonjača', 'Disfagija=Otežano gutanje'],
     ['Spoji bolest i uzročnika', 'Tuberkuloza=Mycobacterium tuberculosis', 'Sifilis=Treponema pallidum', 'Šarlah=Streptococcus pyogenes', 'Veliki kašalj=Bordetella pertussis', 'Malarija=Plasmodium', 'Lajmska bolest=Borrelia burgdorferi', 'Tetanus=Clostridium tetani', 'Kuga=Yersinia pestis'],
     ['Spoji otrov ili lek i njegov antidot', 'Paracetamol=N-acetilcistein', 'Opioidi=Nalokson', 'Benzodiazepini=Flumazenil', 'Heparin=Protamin-sulfat', 'Varfarin=Vitamin K', 'Organofosfati=Atropin', 'Digoksin=Antidigoksinska antitela', 'Metanol=Fomepizol'],
-    ['Spoji enzim i ono što razlaže', 'Amilaza=Skrob', 'Lipaza=Masti', 'Pepsin=Proteini', 'Laktaza=Mlečni šećer', 'Saharaza=Stoni šećer', 'Maltaza=Sladni šećer', 'Nukleaza=Nukleinske kiseline', 'Acetilholinesteraza=Acetilholin']
+    ['Spoji enzim i ono što razlaže', 'Amilaza=Skrob', 'Lipaza=Masti', 'Pepsin=Proteini', 'Laktaza=Mlečni šećer', 'Saharaza=Stoni šećer', 'Maltaza=Sladni šećer', 'Nukleaza=Nukleinske kiseline', 'Acetilholinesteraza=Acetilholin'],
+    // Medicina, treća godina
+    ['Spoji tip ćelijske smrti i primer', 'Koagulaciona nekroza=Infarkt miokarda', 'Kolikvaciona nekroza=Infarkt mozga', 'Kazeozna nekroza=Tuberkuloza', 'Masna nekroza=Akutni pankreatitis', 'Fibrinoidna nekroza=Vaskulitis', 'Gangrena=Ishemija stopala', 'Guma=Tercijarni sifilis', 'Apoptoza=Kaunsilmenova telašca'],
+    ['Spoji lek i grupu', 'Enalapril=ACE inhibitor', 'Bisoprolol=Beta blokator', 'Amlodipin=Blokator kalcijumskih kanala', 'Furosemid=Diuretik Henleove petlje', 'Atorvastatin=Statin', 'Omeprazol=Inhibitor protonske pumpe', 'Losartan=Blokator AT1 receptora', 'Metformin=Bigvanid'],
+    ['Spoji antibiotik i grupu', 'Amoksicilin=Penicilini', 'Ceftriakson=Cefalosporini', 'Azitromicin=Makrolidi', 'Gentamicin=Aminoglikozidi', 'Doksiciklin=Tetraciklini', 'Ciprofloksacin=Fluorohinoloni', 'Vankomicin=Glikopeptidi', 'Meropenem=Karbapenemi'],
+    ['Spoji bolest i metu autoantitela', 'Grejvsova bolest=Receptor za TSH', 'Mijastenija gravis=Acetilholinski receptor', 'Celijakija=Tkivna transglutaminaza', 'Sistemski lupus=Dvolančana DNK', 'Reumatoidni artritis=Citrulinisani peptidi', 'Perniciozna anemija=Unutrašnji faktor', 'Gudpasčerov sindrom=Bazalna membrana glomerula', 'Hašimotov tireoiditis=Tireoidna peroksidaza'],
+    ['Spoji tumorski marker i tumor uz koji se najčešće vezuje', 'PSA=Karcinom prostate', 'AFP=Hepatocelularni karcinom', 'CEA=Kolorektalni karcinom', 'CA 125=Karcinom jajnika', 'CA 19-9=Karcinom pankreasa', 'CA 15-3=Karcinom dojke', 'Kalcitonin=Medularni karcinom štitaste žlezde', 'hCG=Horiokarcinom'],
+    ['Spoji poremećaj i ono što je u osnovi', 'Kušingov sindrom=Višak kortizola', 'Adisonova bolest=Insuficijencija kore nadbubrega', 'Konov sindrom=Višak aldosterona', 'Akromegalija=Višak hormona rasta', 'Grejvsova bolest=Višak hormona štitaste žlezde', 'Dijabetes insipidus=Manjak ADH ili otpornost na njega', 'Feohromocitom=Višak kateholamina', 'Miksedem=Manjak hormona štitaste žlezde'],
+    ['Spoji nalaz i bolest', 'Rid-Šternbergove ćelije=Hočkinov limfom', 'Ašofova telašca=Reumatska groznica', 'Levijeva telašca=Parkinsonova bolest', 'Malorijeva telašca=Alkoholna bolest jetre', 'Negrijeva telašca=Besnilo', 'Bens Džonsov protein=Multipli mijelom', 'Filadelfija hromozom=Hronična mijeloidna leukemija', 'Neurofibrilarna klupka=Alchajmerova bolest']
   ],
 
   asocijacije: [
@@ -287,7 +344,12 @@ const QUIZ_DATA = {
     ['KOST|Kosti', ['GIPS', 'Vajar', 'Potpisi drugara', 'Šest nedelja', 'Zid'], ['KALCIJUM', 'Mleko', 'Kreda', 'Sir', 'Ca'], ['PAS', 'Lajanje', 'Buldog', 'Šapa', 'Čuvar'], ['KOSTUR|Skelet', 'Anatomija', 'Noć veštica', 'Orman', 'Gusarska zastava']],
     ['VAKCINA', ['IGLA', 'Konac', 'Gramofon', 'Plast sena', 'Akupunktura'], ['KRAVA', 'Muža', 'Indija', 'Rogovi', 'Pašnjak'], ['IMUNITET', 'Antitela', 'Poslanik', 'Zaštita', 'Limfocit'], ['RAME', 'Deltoid', 'Naramenica', 'Plakanje', 'Papagaj']],
     ['ANATOMIJA', ['ATLAS', 'Karte', 'Titan', 'Prvi pršljen', 'Planina u Maroku'], ['LATINSKI', 'Mrtav jezik', 'Rim', 'Vatikan', 'Carpe diem'], ['VEZALIJUS', 'Brisel', 'De humani corporis fabrica', 'Padova', 'Šesnaesti vek'], ['PREPARAT', 'Formalin', 'Mikroskop', 'Pločica', 'Bojenje']],
-    ['LEKAR|Doktor', ['MANTIL', 'Belo', 'Laboratorija', 'Dugmad', 'Apotekar'], ['STETOSKOP', 'Slušalice', 'Laenek', 'Pregled', 'Oko vrata'], ['RECEPT', 'Kuvar', 'Apoteka', 'Torta', 'Nečitak rukopis'], ['ZAKLETVA', 'Hipokrat', 'Sud', 'Vojska', 'Čast']]
+    ['LEKAR|Doktor', ['MANTIL', 'Belo', 'Laboratorija', 'Dugmad', 'Apotekar'], ['STETOSKOP', 'Slušalice', 'Laenek', 'Pregled', 'Oko vrata'], ['RECEPT', 'Kuvar', 'Apoteka', 'Torta', 'Nečitak rukopis'], ['ZAKLETVA', 'Hipokrat', 'Sud', 'Vojska', 'Čast']],
+    // Medicina, treća godina
+    ['ZAPALJENJE|Upala|Inflamacija', ['TOPLOTA', 'Termos', 'Džul', 'Sunce', 'Radijator'], ['BOL', 'Zub', 'Analgetik', 'Skala do deset', 'Patnja'], ['OTOK', 'Edem', 'Uganuće', 'Ubod pčele', 'Čvoruga'], ['CRVENILO', 'Stid', 'Paradajz', 'Karmin', 'Semafor']],
+    ['BAKTERIJA|Bakterije', ['GRAM', 'Hiljaditi deo', 'Hans Kristijan', 'Ljubičasto', 'Vaga'], ['JOGURT', 'Čaša', 'Doručak', 'Burek', 'Mleko'], ['KOLONIJA', 'Mravi', 'Indija', 'Agar', 'Carstvo'], ['ANTIBIOTIK', 'Rezistencija', 'Recept', 'Fleming', 'Sedam dana']],
+    ['ANEMIJA', ['GVOŽĐE', 'Spanać', 'Fe', 'Kovač', 'Magnet'], ['BLEDILO', 'Kreč', 'Duh', 'Strah', 'Puder'], ['UMOR', 'Zevanje', 'Kauč', 'Maraton', 'Kraj semestra'], ['SRP', 'Čekić', 'Žetva', 'Mesec', 'Komunizam']],
+    ['DIJABETES|Šećerna bolest', ['MED', 'Košnica', 'Teglica', 'Lipa', 'Vinu Pu'], ['ŽEĐ', 'Pustinja', 'Voda', 'Slane grickalice', 'Dehidratacija'], ['PANKREAS', 'Enzimi', 'Glava, telo, rep', 'Iza želuca', 'Langerhans'], ['PENKALO', 'Mastilo', 'Potpis', 'Pero', 'Poklon za diplomu']]
   ],
 
   korak: [
@@ -336,6 +398,15 @@ const QUIZ_DATA = {
     ['Hipokrat', 'Rođen je na ostrvu Kos', 'Uz njega se vezuje učenje o četiri telesne tečnosti', 'Tvrdio je da bolesti imaju prirodne uzroke', 'Pripisuju mu rečenicu „Život je kratak, umetnost duga“', 'Živeo je u staroj Grčkoj', 'Zovu ga ocem medicine', 'Po njemu se zove lekarska zakletva'],
     ['Mitohondrija|Mitohondrije', 'Ima sopstvenu DNK', 'Nasleđuje se od majke', 'Ima dve membrane', 'Unutrašnja membrana joj je naborana u kriste', 'U njoj se odvija Krebsov ciklus', 'Zreli eritrociti je nemaju', 'Zovu je elektranom ćelije'],
     ['Slepo crevo|Apendiks|Crvuljak', 'Uz njega se pominje Mekbernijeva tačka', 'Dugo se mislilo da ničemu ne služi', 'Kad boli, bol često krene oko pupka', 'Nalazi se dole desno', 'Mnogima je to prva operacija', 'Danas se često vadi laparoskopski', 'Kad se upali, ide se hitno na operaciju'],
-    ['Adrenalin|Epinefrin', 'Prvi put je izdvojen oko 1901. godine', 'Širi zenice i bronhije', 'Luči ga srž nadbubrega', 'Neki ga nose u autoinjektoru', 'Spasava kod anafilaksije', 'Ubrzava srce', 'Hormon straha i uzbuđenja']
+    ['Adrenalin|Epinefrin', 'Prvi put je izdvojen oko 1901. godine', 'Širi zenice i bronhije', 'Luči ga srž nadbubrega', 'Neki ga nose u autoinjektoru', 'Spasava kod anafilaksije', 'Ubrzava srce', 'Hormon straha i uzbuđenja'],
+    // Medicina, treća godina
+    ['Kortizol', 'Najviši je ujutru', 'Nastaje iz holesterola', 'Luči ga zona fascikulata', 'Njegovo lučenje podstiče ACTH', 'Suzbija zapaljenje', 'Viška ga ima u Kušingovom sindromu', 'Zovu ga hormonom stresa'],
+    ['Apoptoza', 'Ime joj na grčkom znači otpadanje, kao kad pada lišće', 'Ne izaziva zapaljenje', 'Pokreće je i citohrom c iz mitohondrija', 'Izvršavaju je kaspaze', 'Zahvaljujući njoj nemamo kožicu između prstiju', 'Često se poredi s nekrozom', 'Programirana smrt ćelije'],
+    ['Tuberkuloza', 'Šopen je verovatno umro od nje', 'Nekada se zvala sušica', 'Stvara granulome sa sirastom sredinom', 'Uzročnik se boji po Cil-Nilsenu', 'Kod primarne infekcije nastaje Gonov kompleks', 'Protiv nje se daje BCG', 'Bolest koju izaziva Kohov bacil'],
+    ['Infarkt miokarda|Infarkt|Srčani udar', 'Kod dijabetičara može da prođe bez bola', 'Raste troponin', 'Na EKG-u može da se vidi ST elevacija', 'Nastaje koagulaciona nekroza', 'Često se leči ugradnjom stenta', 'Bol se širi u levu ruku', 'Odumire deo srčanog mišića'],
+    ['Aspirin|Acetilsalicilna kiselina', 'Preteča mu je u kori vrbe', 'Kao robna marka registrovan je 1899. godine', 'Ne daje se deci s virusnom infekcijom', 'Nepovratno blokira ciklooksigenazu', 'Može da izazove krvarenje iz želuca', 'U maloj dozi sprečava trombozu', 'Čuvena tableta protiv glavobolje'],
+    ['Trombocit|Trombociti|Krvna pločica|Krvne pločice', 'Nema jedro', 'Živi oko deset dana', 'Nastaje od megakariocita', 'Aspirin mu ometa rad', 'U mikrolitru krvi ih je 150 do 400 hiljada', 'Lepi se za oštećen zid krvnog suda', 'Najsitniji krvni element, pomaže zgrušavanje'],
+    ['Morfin', 'Ime je dobio po grčkom bogu snova', 'Vezuje se za mi receptore', 'Sužava zenice i izaziva opstipaciju', 'Dobija se iz maka', 'U prevelikoj dozi zaustavlja disanje', 'Antidot mu je nalokson', 'Najpoznatiji opioid protiv jakog bola'],
+    ['Limfocit|Limfociti', 'Ima okruglo jedro i malo citoplazme', 'Neki sazrevaju u timusu', 'Broj mu raste kod mnogih virusnih infekcija', 'Neki postaju plazma ćelije', 'Neke od njih napada HIV', 'Postoje B i T', 'Belo krvno zrnce specifičnog imuniteta']
   ]
 };
