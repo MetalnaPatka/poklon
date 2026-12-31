@@ -453,13 +453,8 @@ async function connectTo() {
   else if (focus.running()) setTimeout(() => focus.sync(), 1000);
 }
 
-// One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat, 'k' Sukuna.
+// One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat.
 function onReply(b) {
-  if (b === 107 && !painting && !focus.running()) {
-    heartOn = true;
-    if (jjk !== SUKUNA) setJjk(SUKUNA);
-    render();
-  }
   if ((b === 104 || b === 100) && !painting && !focus.running()) {
     if ((b === 100) !== catChosen()) { store.set('cat', b === 100); showChoice(); }
     if (!heartOn) catStart = now();
@@ -572,7 +567,7 @@ function catFrame(p) {
 // ================================================= Sukuna and Black Flash
 // Two shows in shades of red, 16x16. The same art and timing are in Jjk.h (Arduino) and Jjk.java (app): change all
 // three. Every light is a brightness from 0 to 255, because behind the red sheet only brightness is seen.
-const SUKUNA_LOOP = 9600, FLASH_LEN = 5400;
+const SUKUNA_LEN = 9200, FLASH_LEN = 5400;
 const SUKUNA_FACE = [       // the left half; the right half is its mirror image
   '........',              // 1 slit of the upper eye, # rest of it, o lower eye, - marks, m mouth, t gaps between teeth
   '...-...-',
@@ -637,8 +632,7 @@ function streak(x0, y0, x1, y1, age) {
   for (let i = 0; i <= to; i++) light(x0 + Math.trunc(dx * i / n), y0 + Math.trunc(dy * i / n), v);
 }
 
-function sukunaFrame(at) {
-  const t = at % SUKUNA_LOOP;
+function sukunaFrame(t) {
   lights.fill(0);
   if (t < 6000) {                                    // the eyes open, then everything gets cut
     const dim = 255 - scale(185, ramp(t, 3800, 300));
@@ -753,20 +747,19 @@ function choose(cat) {
   render();
   if (state === CONNECTED && heartOn) sendChar(startCommand());      // switches over at once
 }
-// Sukuna and Black Flash: cards that start at once. The big button stops them.
-let flashTimer = 0;
-function setJjk(kind) { clearTimeout(flashTimer); jjk = kind; jjkStart = now(); showChoice(); }
+// Sukuna and Black Flash: each tap on a card plays it once, from the start. The big button stops them.
+let jjkTimer = 0;
+function setJjk(kind) { clearTimeout(jjkTimer); jjk = kind; jjkStart = now(); showChoice(); }
 function startJjk(kind) {
   if (state !== CONNECTED) { if (state === DISCONNECTED) startConnect(); return; }
-  if (jjk === kind) return;                // it is playing already
   stopPainting();
   heartOn = true;
   setJjk(kind);
   sendChar(String(kind));
-  if (kind === FLASH) flashTimer = setTimeout(flashOver, FLASH_LEN);
+  jjkTimer = setTimeout(jjkOver, kind === FLASH ? FLASH_LEN : SUKUNA_LEN);
   render();
 }
-function flashOver() {                     // it has turned into the beating heart
+function jjkOver() {                       // the beating heart follows
   if (heartOn) store.set('cat', false);
   setJjk(0);
   render();
