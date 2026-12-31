@@ -152,6 +152,8 @@
     <button id="snakeBtn">Zmijica</button>
     <button id="tetrisBtn">Tetris</button>
     <button id="breakoutBtn">Cigle</button>
+    <button id="sukunaBtn">Sukuna</button>
+    <button id="flashBtn">Black Flash</button>
     <button id="pianoBtn">Klavir</button>
     <button id="paintBtn">Crtaj</button>
     <button id="focusBtn">Fokus</button>
@@ -426,8 +428,13 @@ async function connectTo() {
   else if (focus.running()) setTimeout(() => focus.sync(), 1000);
 }
 
-// One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat.
+// One byte from the Arduino. After connecting it says what is already running: 'h' heart, 'd' cat, 'k' Sukuna.
 function onReply(b) {
+  if (b === 107 && !painting && !focus.running()) {
+    heartOn = true;
+    if (jjk !== SUKUNA) setJjk(SUKUNA);
+    render();
+  }
   if ((b === 104 || b === 100) && !painting && !focus.running()) {
     if ((b === 100) !== catChosen()) { store.set('cat', b === 100); showChoice(); }
     if (!heartOn) catStart = now();
@@ -537,25 +544,207 @@ function catFrame(p) {
 }
 
 
+// ================================================= Sukuna and Black Flash
+// Two shows in shades of red, 16x16. The same art and timing are in Jjk.h (Arduino) and Jjk.java (app): change all
+// three. Every light is a brightness from 0 to 255, because behind the red sheet only brightness is seen.
+const SUKUNA_LOOP = 9600, FLASH_LEN = 5400;
+const SUKUNA_FACE = [       // the left half; the right half is its mirror image
+  '........',              // 1 slit of the upper eye, # rest of it, o lower eye, - marks, m mouth, t gaps between teeth
+  '...-...-',
+  '....-..-',
+  '##.....-',
+  '.11#....',
+  '.#11##..',
+  '..#.11#.',
+  '...####.',
+  '........',
+  '..o.....',
+  '..oooo..',
+  '-..ooo..',
+  '--......',
+  'm.......',
+  '.mmtmtmt',
+  '..mmmmmm'];
+const SLASHES = [           // when, from x y, to x y
+  [4200, 0, 3, 15, 8], [4420, 14, 0, 3, 15], [4640, 0, 12, 15, 6], [4820, 2, 0, 11, 15],
+  [4980, 15, 3, 0, 10], [5120, 6, 0, 15, 12], [5240, 0, 6, 10, 15], [5340, 15, 13, 0, 1]];
+const FIST = [            // with a bit of the arm
+  '....####.',
+  '...#----#',
+  '---######',
+  '---#----#',
+  '---######',
+  '---#----#',
+  '...######',
+  '....###..'];
+const FLASH_HEART = [0, 0x1E78, 0x3FFC, 0x7FFE, 0x7FFE, 0x7FFE, 0x7FFE, 0x7FFE, 0x3FFC, 0x1FF8, 0x0FF0, 0x07E0, 0x03C0, 0x0180, 0, 0];
+const BOLT_X = [1, 1, 0, -1, -1, -1, 0, 1], BOLT_Y = [0, 1, 1, 1, 0, -1, -1, -1];
+const lights = new Uint8Array(256);
+
+function light(x, y, v) {       // the brightest one wins
+  if (x >= 0 && x < 16 && y >= 0 && y < 16 && v > lights[y * 16 + x]) lights[y * 16 + x] = v;
+}
+function chance(n) {            // a number from 0 to 65535 that is always the same for the same n
+  n = n * 40503 + 12345 & 0xFFFF;
+  n ^= n >> 7;
+  n = n * 30497 & 0xFFFF;
+  return n ^ n >> 9;
+}
+const ramp = (t, from, len) => t <= from ? 0 : t >= from + len ? 255 : Math.trunc((t - from) * 255 / len);
+const scale = (v, by) => Math.trunc(v * by / 255);
+
+function faceLight(x, y, t) {
+  if (x < 0 || x > 15 || y < 0 || y > 15) return 0;
+  const c = SUKUNA_FACE[y][x < 8 ? x : 15 - x];
+  if (c === '1') return ramp(t, 600, 150);
+  if (c === '#') return ramp(t, 850, 150);
+  if (c === 'o') return ramp(t, y === 10 ? 1500 : 1700, 150);
+  if (c === '-') return scale(70, ramp(t, 2100, 500));
+  if (c === 'm') return scale(170, ramp(t, 2800 + x % 8 * 20, 300));
+  if (c === 't') return scale(30, ramp(t, 2900, 300));
+  return 0;
+}
+
+function streak(x0, y0, x1, y1, age) {
+  if (age < 0 || age >= 520) return;
+  const dx = x1 - x0, dy = y1 - y0, n = Math.max(Math.abs(dx), Math.abs(dy));
+  const v = 255 - ramp(age, 140, 380), to = Math.min(n, Math.trunc(age * n / 80));
+  for (let i = 0; i <= to; i++) light(x0 + Math.trunc(dx * i / n), y0 + Math.trunc(dy * i / n), v);
+}
+
+function sukunaFrame(at) {
+  const t = at % SUKUNA_LOOP;
+  lights.fill(0);
+  if (t < 6000) {                                    // the eyes open, then everything gets cut
+    const dim = 255 - scale(185, ramp(t, 3800, 300));
+    for (let i = 0; i < 256; i++) lights[i] = scale(faceLight(i % 16, i >> 4, t), dim);
+    for (const [when, x0, y0, x1, y1] of SLASHES) streak(x0, y0, x1, y1, t - when);
+    if (t >= 5880) for (let i = 0; i < 16; i++) { light(15 - i, i, 255); light(14 - i, i, 255); light(16 - i, i, 255); }
+  } else if (t < 6080) {
+    lights.fill(200);
+  } else if (t < 7700) {                             // the face slides apart along the cut
+    const s = Math.trunc((t - 6080) / 220), v = 255 - ramp(t, 6500, 1100);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const side = x + y - 15;
+      if (side) light(x, y, scale(side < 0 ? faceLight(x - s, y + s, 6000) : faceLight(x + s, y - s, 6000), v));
+    }
+  } else if (t >= 8100 && t < 9100) {                // he is still there
+    const v = Math.min(ramp(t, 8100, 120), 255 - ramp(t, 8950, 150));
+    for (let i = 0; i < 256; i++) {
+      const c = SUKUNA_FACE[i >> 4][i % 16 < 8 ? i % 16 : 15 - i % 16];
+      if (c === '1' || c === '#') lights[i] = v;
+    }
+  }
+}
+
+function bolts(cx, cy, count, seed, v) {
+  for (let b = 0; b < count; b++) {
+    let x = cx, y = cy, r = chance(seed * 31 + b * 7 & 0xFFFF);
+    const d = (Math.trunc(b * 8 / count) + r % 2) & 7;
+    for (let i = 0; i < 12; i++) {
+      r = chance(r + i);
+      const e = d + (r % 3) - 1 & 7;                 // jagged: every step may bend to either side
+      x += BOLT_X[e];
+      y += BOLT_Y[e];
+      light(x, y, scale(v, 255 - i * 12));
+    }
+  }
+}
+
+// One punch. strong = the second one, with more lightning.
+function punch(t, strong) {
+  const cx = 10, cy = 8, a = t - 640;
+  if (a < 0) {
+    if (t < 300) {                                   // sparks gather
+      const r = chance(Math.trunc(t / 60) + (strong ? 90 : 0));
+      light(r % 16, (r >> 4) % 16, 120);
+      light((r >> 8) % 16, (r >> 12) % 16, 60);
+      return;
+    }
+    const x0 = Math.trunc((t - 300) * 9 / 340) - 9;
+    for (let y = 4; y < 12; y++) if (chance(y + Math.trunc(t / 50) * 16) % 3 === 0)
+      for (let x = 0; x < x0; x++) light(x, y, 50);
+    fist(x0, 255);
+    return;
+  }
+  const white = a < 90 || strong && a >= 170 && a < 260;      // black lightning on a bright screen
+  if (white) {
+    bolts(cx, cy, 7, a < 90 ? 5 : 6, 255);
+    fist(0, 255);
+    for (let i = 0; i < 256; i++) lights[i] = lights[i] > 60 ? 0 : 200;
+    return;
+  }
+  const long = strong ? 1900 : 1000, left = 255 - ramp(a, 200, long - 200);
+  if (!left) return;
+  const beat = Math.trunc(a / 80);
+  if (chance(beat + 7) % 5 || a < 500) bolts(cx, cy, a < 400 ? 7 : a < 900 ? 5 : 3, beat + (strong ? 40 : 10), left);
+  fist(0, 255 - ramp(a, 250, 450));
+  const r = Math.trunc(a / 45);
+  if (r > 1 && r < 14) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = (x - cx) * (x - cx) + (y - cy) * (y - cy) - r * r;
+    if (d >= -r && d <= r) light(x, y, scale(130, 255 - r * 18));
+  }
+}
+function fist(x0, v) {
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) {
+    const c = FIST[y][x];
+    if (c !== '.') light(x0 + x, y + 4, scale(c === '#' ? 255 : 60, v));
+  }
+}
+
+function flashFrame(t) {
+  lights.fill(0);
+  if (t < 2000) { punch(t, false); return; }
+  punch(t - 2000, true);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) {        // the second punch comes from the right
+    const a = lights[y * 16 + x];
+    lights[y * 16 + x] = lights[y * 16 + 15 - x];
+    lights[y * 16 + 15 - x] = a;
+  }
+  const v = scale(100, ramp(t, 3600, 1500));                        // what is left glows on as the heart
+  if (v) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (FLASH_HEART[y] & 0x8000 >> x) light(x, y, v);
+}
+
 // ================================================================= home
-let heartOn = false;                       // the heart, or the cat when that is chosen
+let heartOn = false;                       // the heart, the cat when that is chosen, or a show
+const SUKUNA = 3, FLASH = 4;               // also the commands '3' and '4'
+let jjk = 0, jjkStart = 0;                 // SUKUNA or FLASH while that is on
 let catStart = 0;                          // when the cat on this page started moving
 const catChosen = () => store.get('cat', false);
 const startCommand = () => catChosen() ? '2' : '1';
 function showChoice() {
   for (const id of ['heartChoice', 'catChoice']) {
-    const on = (id === 'catChoice') === catChosen();
+    const on = !jjk && (id === 'catChoice') === catChosen();
     $(id).classList.toggle('on', on);
     $(id).setAttribute('aria-pressed', on);
   }
 }
 function choose(cat) {
-  if (cat === catChosen()) return;
+  if (cat === catChosen() && !jjk) return;
+  setJjk(0);
   store.set('cat', cat);
   catStart = now();
   showChoice();
   render();
   if (state === CONNECTED && heartOn) sendChar(startCommand());      // switches over at once
+}
+// Sukuna and Black Flash: cards that start at once. The big button stops them.
+let flashTimer = 0;
+function setJjk(kind) { clearTimeout(flashTimer); jjk = kind; jjkStart = now(); showChoice(); }
+function startJjk(kind) {
+  if (state !== CONNECTED) { if (state === DISCONNECTED) startConnect(); return; }
+  if (jjk === kind) return;                // it is playing already
+  stopPainting();
+  heartOn = true;
+  setJjk(kind);
+  sendChar(String(kind));
+  if (kind === FLASH) flashTimer = setTimeout(flashOver, FLASH_LEN);
+  render();
+}
+function flashOver() {                     // it has turned into the beating heart
+  if (heartOn) store.set('cat', false);
+  setJjk(0);
+  render();
 }
 function setStatus(s) {
   $('status').textContent = s;
@@ -564,6 +753,7 @@ function setStatus(s) {
 
 function render() {
   const on = state === CONNECTED, searching = state === CONNECTING;
+  if (jjk && !(on && heartOn)) setJjk(0);
   setStatus(on ? 'Povezano' : searching ? 'Povezivanje…' : 'Nije povezano');
   $('status').style.setProperty('--dot', on ? '#5fe08a' : searching ? '#ffb13d' : '#7a6a8a');
   const l = $('heartLabel');
@@ -584,6 +774,7 @@ function drawHeart() {
   if (!$('home').classList.contains('on')) return;
   const cv = $('heartCv'), ctx = fit(cv), W = cv.clientWidth, H = cv.clientHeight, side = Math.min(W, H);
   const t = now(), beating = state === CONNECTED && heartOn, lit = state === CONNECTED;
+  if (jjk) { drawJjk(ctx, W, H, side, t - jjkStart); return; }
   if (catChosen()) { drawCat(ctx, W, H, side, t, beating, lit); return; }
   const u = t % BEAT_MS / BEAT_MS, bump = (c, w) => Math.exp(-(((u - c) / w) ** 2));
   const p = beating && !still.matches ? Math.min(1, bump(0.12, 0.09) + 0.65 * bump(0.40, 0.10)) : 0;
@@ -610,6 +801,18 @@ function drawHeart() {
     ctx.fill();
   }
   if (!still.matches && (beating || state === CONNECTING)) heartFrame = requestAnimationFrame(drawHeart);
+}
+
+function drawJjk(ctx, W, H, side, t) {
+  if (jjk === SUKUNA) sukunaFrame(still.matches ? 3600 : Math.floor(t)); else flashFrame(still.matches ? 2900 : Math.floor(t));
+  const cell = side * 0.92 / 16, h = cell * 0.42, left = W / 2 - cell * 8, top = H / 2 - cell * 8;
+  lights.forEach((v, i) => {
+    const k = (v / 255) ** 0.45;
+    ctx.fillStyle = `rgb(${42 + 213 * k | 0},${32 + 14 * k | 0},${54 + 16 * k | 0})`;       // from an LED that is off to red
+    roundRect(ctx, left + (i % 16 + 0.5) * cell - h, top + ((i >> 4) + 0.5) * cell - h, 2 * h, 2 * h, h * 0.55);
+    ctx.fill();
+  });
+  if (!still.matches) heartFrame = requestAnimationFrame(drawHeart);
 }
 
 function drawCat(ctx, W, H, side, t, moving, lit) {
@@ -641,6 +844,8 @@ const ICONS = {
   snakeBtn: ['#ff7a90', '#####..#', '....#...', '....#...', '#####...', '#.......', '#.......', '######..', '........'],
   tetrisBtn: ['#6ea8ff', '...##...', '...##...', '.######.', '.######.', '........', '##....##', '####..##', '####..##'],
   breakoutBtn: ['#ffb13d', '###.###.', '........', '.###.###', '........', '....#...', '........', '........', '..####..'],
+  sukunaBtn: ['#ff2e57', '##....##', '.##..##.', '..#..#..', '........', '.#....#.', '..#..#..', '........', '.######.'],
+  flashBtn: ['#ff2e57', '....##..', '...##...', '..##....', '.######.', '....##..', '...##...', '..##....', '.#......'],
   pianoBtn: ['#ffb13d', '..######', '..#....#', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'],
   customBtn: ['#b58cff', '.#......', '###...#.', '.#...###', '...#..#.', '..###...', '.#####..', '..###...', '...#....'],
   paintBtn: ['#45d6e8', '.....##.', '....####', '...####.', '..####..', '.####...', '####....', '###.....', '#.......'],
@@ -1572,6 +1777,8 @@ const custom = {
 $('heartBtn').onclick = onButton;
 $('heartChoice').onclick = () => choose(false);
 $('catChoice').onclick = () => choose(true);
+$('sukunaBtn').onclick = () => startJjk(SUKUNA);
+$('flashBtn').onclick = () => startJjk(FLASH);
 showChoice();
 $('status').onclick = onStatusTap;
 $('allDevices').onclick = () => startConnect(true);
